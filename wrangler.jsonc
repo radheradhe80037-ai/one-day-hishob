@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "one-day-hishob",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  }
+}
