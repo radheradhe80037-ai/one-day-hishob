@@ -22,6 +22,10 @@ export default {
       return Response.json(item || { error: "Result not found" });
     }
 
+    if (url.pathname === "/") {
+      return env.ASSETS.fetch(new Request(new URL("/index.html", url.origin)));
+    }
+
     return env.ASSETS.fetch(request);
   },
 
