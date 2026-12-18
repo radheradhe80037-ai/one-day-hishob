@@ -944,7 +944,7 @@ async function loadResults(){
   }
 
   try{
-    const response = await fetch("/market_results.json?_=" + Date.now(), {
+    const response = await fetch("/api/market-results?_=" + Date.now(), {
       cache: "no-store"
     });
 
