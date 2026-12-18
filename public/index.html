@@ -518,76 +518,17 @@ input[type="submit"] {
  .pk-notice,.pk-notice-icon,.pk-notice-bar {animation:none;transition:none}
 }
 
-
-/* COMMON CUSTOMER BEPAR HISHOB TITLE */
-.page-title{
- background:linear-gradient(135deg,#ffffff,#e6f4eb);
- border:2px solid #176247;
- border-radius:28px;
- padding:24px 10px;
- margin:12px 0 18px;
- text-align:center;
- box-shadow:0 9px 22px rgba(34,92,67,.15),inset 0 2px 5px #fff;
- color:#155b42;
-}
-.page-heading{
- font-size:clamp(19px,5vw,30px);
- font-weight:800;
- color:#155b42;
- text-align:center;
- line-height:1.35;
-}
-.page-title-date{
- display:block;
- color:#49836a;
- font-size:15px;
- font-weight:normal;
- margin-top:8px;
-}
-
-
-/* PREMIUM EMERALD GOLD HEADER CARD */
-header {
- background:linear-gradient(135deg,#062d25 0%,#14543f 48%,#062d25 100%) !important;
- color:#f6d98a !important;
- border:2px solid #c5a45a !important;
- border-radius:18px !important;
- padding:18px 10px !important;
- margin:10px 9px !important;
- box-shadow:0 6px 18px rgba(0,0,0,.24),inset 0 1px 4px rgba(255,255,255,.22) !important;
-}
-h1 {
- color:#f6d98a !important;
- font-weight:900 !important;
- text-shadow:1px 2px 0 #533b12,0 0 9px rgba(233,196,106,.5) !important;
- letter-spacing:.5px;
-}
-
-
-/* PREMIUM EMERALD GOLD HEADER */
-
-header {
- background:linear-gradient(135deg,#062d25,#14543f,#062d25) !important;
- color:#f6d98a !important;
- border:2px solid #c5a45a !important;
- border-radius:18px !important;
- box-shadow:0 6px 18px rgba(0,0,0,.24),inset 0 1px 4px rgba(255,255,255,.22) !important;
-}
-.page-heading,h1 {
- color:#f6d98a !important;
- font-weight:900 !important;
- text-shadow:1px 2px 0 #533b12,0 0 9px rgba(233,196,106,.5) !important;
- letter-spacing:.5px;
-}
-#topMenuButton {
- color:#f6d98a !important;
-}
-
 </style>
+
+<style id="hideDashboardCustomerList">
+#customersPanel { display:none !important; }
+</style>
+
 </head>
 <body>
 <header>
- <h1>👑 ♠ CUSTOMER LIST ♠ 👑</h1>
+ <h1>👑 ♠ CUSTOMER BEPAR HISHOB ♠ 👑</h1>
+ <div class="date" id="todayText"></div>
 </header>
 
 <div class="stats">
@@ -598,26 +539,19 @@ header {
 </div>
 
 <div class="actions">
- <button class="red" onclick="openCustomerModal()">👤 ग्राहक नोंदणी</button>
+ 
  <button onclick="window.location.href='customer_list.html'">👥 ग्राहकांची यादी</button>
  <button onclick="loadResults()">📊 मार्केट निकाल</button>
  <button onclick="showWeekly()">📅 Weekly Status</button>
  <button onclick="showRules()">⚙️ नियम (Rules)</button>
  <button class="gold" onclick="alert('ग्राहकाचे नाव निवडून त्याचा हिशोब उघडा.')">🧮 हिशोब</button>
+ <button class="gold" onclick="window.location.href='one_day_hishob.html'">📅 ONE DAY हिशोब</button>
 </div>
 
 
 
 <section class="panel" id="customersPanel">
  <h2>👥 ग्राहकांची यादी (Total: <span id="listCount">0</span>)</h2>
-<div id="customerTools" style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0;">
- <input id="customerSearchBox" type="search"
-  placeholder="🔍 ग्राहकाचे नाव किंवा मोबाईल नंबर शोधा"
-  oninput="filterOriginalCustomers()"
-  style="flex:1;min-width:180px;padding:12px;border:1px solid #064E3B;border-radius:10px;font-size:16px;">
- <button class="red" onclick="openCustomerModal()">➕ नवीन ग्राहक जोडा</button>
-</div>
-
  <div id="customerList"></div>
 </section>
 
@@ -667,8 +601,10 @@ header {
   <div class="fields">
    <input id="customerName" placeholder="ग्राहकाचे नाव">
    <input id="customerPhone" type="tel" inputmode="tel" maxlength="16" placeholder="10 अंकी मोबाईल नंबर">
-   <input id="customerGroupName" placeholder="WhatsApp ग्रुपचे नाव (ऐच्छिक)">
-   <input id="customerGroupLink" type="url" placeholder="WhatsApp ग्रुप Invite Link (ऐच्छिक)">
+   <select id="customerResultMessage">
+    <option value="yes">Result Message: Yes</option>
+    <option value="no">Result Message: No</option>
+   </select>
    <button class="green wide" onclick="addCustomer()">💾 नोंदणी करा</button>
   </div>
  </div>
@@ -677,13 +613,19 @@ header {
 <div class="modal" id="customerEditModal">
  <div class="dialog">
   <button class="close red" onclick="closeModal('customerEditModal')">✕</button>
-  <h2>✎ ग्राहक माहिती</h2>
+  <h2>✎ ग्राहक माहिती / आर्थिक हिशोब</h2>
   <input type="hidden" id="editCustomerIndex">
   <div class="fields">
    <input id="editCustomerName" placeholder="ग्राहकाचे नाव">
    <input id="editCustomerPhone" type="tel" inputmode="tel" maxlength="16" placeholder="मोबाईल नंबर">
-   <input id="editCustomerGroupName" placeholder="WhatsApp ग्रुपचे नाव (ऐच्छिक)">
-   <input id="editCustomerGroupLink" type="url" placeholder="WhatsApp ग्रुप Invite Link (ऐच्छिक)">
+   <select id="editCustomerResultMessage">
+    <option value="yes">Result Message: Yes</option>
+    <option value="no">Result Message: No</option>
+   </select>
+   <select id="editCustomerStatus">
+    <option value="active">Status: Active</option>
+    <option value="removed">Status: Remove</option>
+   </select>
    <button class="green wide" onclick="saveCustomerEdit()">💾 माहिती सेव्ह करा</button>
   </div>
 
@@ -716,7 +658,14 @@ header {
  <div class="dialog">
   <button class="close red" onclick="closeModal('sendModal')">✕</button>
   <h2 id="sendTitle">SEND RESULT</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+   <button class="green" onclick="toggleAllResult(true)">☑ सर्व निवडा</button>
+   <button class="red" onclick="toggleAllResult(false)">☐ सर्व काढा</button>
+  </div>
   <div id="sendCustomerList"></div>
+  <p id="resultSendStatus" class="muted"></p>
+  <button class="green wide" id="startResultSend" onclick="startSelectedResults()">📲 निवडलेल्या ग्राहकांना पाठवा</button>
+  <button class="green wide" id="nextResultSend" onclick="nextSelectedResult()" style="display:none">➡ पुढील ग्राहक</button>
  </div>
 </div>
 
@@ -730,7 +679,7 @@ let sentToday=0;
 const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>"₹"+(Number(n)||0).toLocaleString("en-IN");
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-
+document.getElementById("todayText").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
 document.getElementById("ledgerDate").value=today();
 
 document.getElementById("customerPhone").addEventListener("input",function(){
@@ -741,45 +690,9 @@ document.getElementById("customerPhone").addEventListener("input",function(){
 
 let pkTransactions=JSON.parse(localStorage.getItem("pkTransactions")||"[]");
 
-// PK_PREVIOUS_BALANCE_UI
-let pkPreviousBalances = {};
-try {
- pkPreviousBalances = JSON.parse(localStorage.getItem("pkPreviousBalances") || "{}");
-} catch(e) {
- pkPreviousBalances = {};
-}
-
-function savePreviousBalance(){
- const i = Number(document.getElementById("editCustomerIndex").value);
- const c = customers[i];
- if(!c){alert("ग्राहक सापडला नाही.");return;}
-
- const type = document.getElementById("pkPreviousType").value;
- const amount = Number(document.getElementById("pkPreviousAmount").value);
-
- if(!Number.isFinite(amount) || amount < 0){
-  alert("योग्य रक्कम टाका.");return;
- }
-
- if(amount === 0){
-  delete pkPreviousBalances[c.phone];
- } else {
-  pkPreviousBalances[c.phone] = {
-   type:type,
-   amount:amount,
-   date:today()
-  };
- }
-
- localStorage.setItem("pkPreviousBalances", JSON.stringify(pkPreviousBalances));
- alert("मागील बाकी / शिल्लक सेव्ह झाली.");
-}
-
 function openCustomerModal(){
  document.getElementById("customerName").value="";
  document.getElementById("customerPhone").value="";
- document.getElementById("customerGroupName").value="";
- document.getElementById("customerGroupLink").value="";
  document.getElementById("customerModal").style.display="flex";
 }
 function openTransaction(){
@@ -813,30 +726,6 @@ function saveTransaction(){
  const noticeTitle=tMethod==="cash"?(tType==="in"?"नगद रक्कम मिळाली":"नगद रक्कम दिली"):(tType==="in"?"ऑनलाइन पेमेंट मिळाले":"ऑनलाइन पेमेंट दिले");
  showAppNotice(noticeKind,noticeTitle,"₹"+tAmount.toLocaleString("en-IN")+" • "+tDate);
 }
-
-// PK_CLEAR_CUSTOMER_TOTALS
-function clearCustomerTotals(){
- const i = Number(document.getElementById("editCustomerIndex").value);
- const c = customers[i];
- if(!c){alert("ग्राहक सापडला नाही.");return;}
-
- if(!confirm("या ग्राहकाची मागील बाकी/शिल्लक आणि सर्व व्यवहारांचा इतिहास कायमचा क्लिअर करायचा आहे का?")) return;
-
- pkTransactions = pkTransactions.filter(t => t.customerPhone !== c.phone);
- delete pkPreviousBalances[c.phone];
-
- localStorage.setItem("pkTransactions", JSON.stringify(pkTransactions));
- localStorage.setItem("pkPreviousBalances", JSON.stringify(pkPreviousBalances));
-
- const amountEl = document.getElementById("pkPreviousAmount");
- const typeEl = document.getElementById("pkPreviousType");
- if(amountEl) amountEl.value = "";
- if(typeEl) typeEl.value = "receivable";
-
- renderCustomerTransactions(i);
- alert("या ग्राहकाचे टोटल आणि व्यवहार क्लिअर झाले.");
-}
-
 function renderCustomerTransactions(i){
  const c=customers[i];if(!c)return;
  const list=pkTransactions.filter(t=>t.customerPhone===c.phone);
@@ -851,25 +740,14 @@ function renderCustomerTransactions(i){
  document.getElementById("txnCashIn").textContent=money(cashIn);
  document.getElementById("txnOnlineOut").textContent=money(onlineOut);
  document.getElementById("txnCashOut").textContent=money(cashOut);
- const previous = pkPreviousBalances[c.phone];
- const previousAmount = previous ? Number(previous.amount) || 0 : 0;
- const previousLabel = previous
-  ? (previous.type==="receivable" ? "मागील बाकी" : "मागील शिल्लक")
-  : "मागील हिशोब";
- document.getElementById("pkPreviousSummaryLabel").textContent=previousLabel;
- document.getElementById("pkPreviousSummaryAmount").textContent=money(previousAmount);
-
  const net=onlineIn+cashIn-onlineOut-cashOut;
  document.getElementById("txnNet").textContent=(net<0?"-":"")+money(Math.abs(net));
  const history=document.getElementById("transactionHistory");
- const previousHistory = previous && previousAmount > 0
-  ? `<div class="txn-row"><b>${previous.type==="receivable"?"मागील बाकी":"मागील शिल्लक"}</b><br>रक्कम: ${money(previousAmount)}<br>तारीख: ${esc(previous.date || "")}</div>`
-  : "";
- history.innerHTML = previousHistory + (list.length ? list.slice().reverse().map(t=>{
+ history.innerHTML=list.length?list.slice().reverse().map(t=>{
   const direction=t.type==="in"?"ग्राहकाकडून मिळाले":"ग्राहकाला दिले";
   const method=t.method==="online"?"ऑनलाइन":"नगद";
   return `<div class="txn-row"><b>${esc(direction)} — ${esc(method)}</b><br>रक्कम: ${money(t.amount)}<br>तारीख: ${esc(t.date)}</div>`;
- }).join("") : (previousHistory ? "" : "अजून व्यवहार नाहीत."));
+ }).join(""):"अजून व्यवहार नाहीत.";
 }
 
 
@@ -921,49 +799,55 @@ function persist(){localStorage.setItem("pkCustomers",JSON.stringify(customers))
 function addCustomer(){
  const name=document.getElementById("customerName").value.trim();
  let phone=document.getElementById("customerPhone").value.replace(/\D/g,"");
- const whatsappGroupName=document.getElementById("customerGroupName").value.trim();
- const whatsappGroupLink=document.getElementById("customerGroupLink").value.trim();
- if(whatsappGroupLink && !/^https:\/\/chat\.whatsapp\.com\//i.test(whatsappGroupLink)){alert("योग्य WhatsApp Group Invite Link टाका.");return;}
  if(phone.length===12 && phone.startsWith("91")) phone=phone.slice(-10);
  if(!name){alert("ग्राहकाचे नाव टाका.");return;}
  if(!/^[6-9]\d{9}$/.test(phone)){alert("योग्य 10 अंकी मोबाईल नंबर टाका.");return;}
  if(customers.some(c=>c.phone===phone)){alert("हा मोबाईल नंबर आधीच आहे.");return;}
- customers.push({name,phone,whatsappGroupName,whatsappGroupLink});persist();
+ const resultMessage=document.getElementById("customerResultMessage").value==="yes";
+ customers.push({name,phone,resultMessage,active:true});
+ persist();
  document.getElementById("customerName").value="";
  document.getElementById("customerPhone").value="";
+ document.getElementById("customerResultMessage").value="yes";
  closeModal("customerModal");
  renderCustomers();
  showAppNotice("customer","नवीन ग्राहक जोडला","ग्राहक नोंदणी यशस्वी झाली.");
 }
+
 function renderCustomers(){
  document.getElementById("customerCount").textContent=customers.length;
  document.getElementById("listCount").textContent=customers.length;
  document.getElementById("customerList").innerHTML=customers.length?customers.map((c,i)=>`
  <div class="customer">
   <b>${i+1}.</b>
-  <div onclick="openLedger(${i})"><span class="name">${esc(c.name)}</span><small>${esc(c.phone)} • हिशोब पाहण्यासाठी नावावर क्लिक करा</small></div>
-  <div><button class="green" onclick="editCustomer(${i})">✎</button>
-  <button class="red" onclick="deleteCustomer(${i})">🗑</button></div>
+  <div onclick="openLedger(${i})">
+   <span class="name">${esc(c.name)}</span>
+   <small>${esc(c.phone)} • ${c.active===false?"Removed":"Active"} • Result: ${c.resultMessage===false?"No":"Yes"}</small>
+  </div>
+  <div>
+   <button class="green" onclick="editCustomer(${i})">✎</button>
+   <button class="red" onclick="deleteCustomer(${i})">🗑</button>
+  </div>
  </div>`).join(""):'<p class="muted">अजून ग्राहक नोंदवलेले नाहीत.</p>';
 }
+
 function editCustomer(i){
  const c=customers[i];
  if(!c)return;
  document.getElementById("editCustomerIndex").value=i;
  document.getElementById("editCustomerName").value=c.name;
  document.getElementById("editCustomerPhone").value=c.phone;
- document.getElementById("editCustomerGroupName").value=c.whatsappGroupName||"";
- document.getElementById("editCustomerGroupLink").value=c.whatsappGroupLink||"";
-document.getElementById("customerEditModal").style.display="flex";
+ document.getElementById("editCustomerResultMessage").value=c.resultMessage===false?"no":"yes";
+ document.getElementById("editCustomerStatus").value=c.active===false?"removed":"active";
+ renderCustomerTransactions(i);
+ document.getElementById("customerEditModal").style.display="flex";
 }
+
 function saveCustomerEdit(){
  const i=Number(document.getElementById("editCustomerIndex").value);
  if(!customers[i])return;
  const name=document.getElementById("editCustomerName").value.trim();
  let phone=document.getElementById("editCustomerPhone").value.replace(/\D/g,"");
- const whatsappGroupName=document.getElementById("editCustomerGroupName").value.trim();
- const whatsappGroupLink=document.getElementById("editCustomerGroupLink").value.trim();
- if(whatsappGroupLink && !/^https:\/\/chat\.whatsapp\.com\//i.test(whatsappGroupLink)){alert("योग्य WhatsApp Group Invite Link टाका.");return;}
  if(phone.length===12 && phone.startsWith("91"))phone=phone.slice(-10);
  if(!name || !/^[6-9]\d{9}$/.test(phone)){
   alert("योग्य नाव आणि 10 अंकी मोबाईल नंबर टाका.");return;
@@ -971,13 +855,23 @@ function saveCustomerEdit(){
  if(customers.some((c,j)=>j!==i && c.phone===phone)){
   alert("हा मोबाईल नंबर दुसऱ्या ग्राहकाकडे आधीच आहे.");return;
  }
- customers[i]={...customers[i],name,phone,whatsappGroupName,whatsappGroupLink};
- persist();renderCustomers();
- document.getElementById("detailName").textContent=name+" — हिशोब";
- document.getElementById("detailPhone").textContent=phone;
- showAppNotice("edit","ग्राहक माहिती अपडेट झाली","नाव आणि मोबाईल नंबर सेव्ह झाले.");
+ customers[i]={
+  ...customers[i],
+  name,
+  phone,
+  resultMessage:document.getElementById("editCustomerResultMessage").value==="yes",
+  active:document.getElementById("editCustomerStatus").value==="active"
+ };
+ persist();
+ renderCustomers();
+ if(selectedCustomer===i){
+  document.getElementById("detailName").textContent=name+" — हिशोब";
+  document.getElementById("detailPhone").textContent=phone;
+ }
+ showAppNotice("edit","ग्राहक माहिती अपडेट झाली","ग्राहक माहिती सेव्ह झाली.");
  closeModal("customerEditModal");
 }
+
 function deleteCustomer(i){
  if(!confirm(customers[i].name+" यांना Delete करायचे?"))return;
  customers.splice(i,1);persist();renderCustomers();showAppNotice("delete","ग्राहक डिलीट झाला","ग्राहकाची नोंद काढली आहे.");
@@ -1017,7 +911,20 @@ function sendLedger(){
  const c=customers[selectedCustomer],d=ledgerDate.value||today();
  const x=ledgers[ledgerKey(selectedCustomer,d)]||{};
  const b=Number(x.business)||0,w=Number(x.winning)||0,p=Number(x.phonepe)||0,pr=Number(x.previous)||0;
- const msg=`📖 *हिशोब*\n👤 ग्राहकाचे नाव : ${c.name}\n📅 तारीख : ${d}\n\nपूर्ण बेपार : ${money(b)}\nमागील बाकी : ${money(pr)}\nफोन पे मिळाले : ${money(p)}\nआपली विनींग : ${money(w)}\nआज मला घेणे : ${money(pr+w-b-p)}\n\n🙏 धन्यवाद`;
+ const msg=`⊶───────⊱◈◈◈⊰──────⊶
+        📖 ◦•●◉✿ *हिशोब* ✿◉●•◦ 📖
+┎───────⊱◈◈◈⊰───────┒
+ 👤 ग्राहकाचे नाव : ${c.name}
+     📅 तारीख          : ${d}
+ |───────⊱◈◈◈⊰────────|
+   ➦ *पूर्ण बेपार* ⟹                 ${money(b)} ☚
+   ❖ मागील बाकी होते ⟹             ${money(pr)} ☚
+   ❖ फोन पे मिळाले  ⟹               ${money(p)} ☚
+   ❖ आपली विनींग ⟹                 ${money(w)} ☚
+   ➥ _*आज मला घेणे*_ ⟹             ${money(pr+w-b-p)} ☚
+┖────────⊱◈◈◈⊰──────┚
+     🙏🏻🙏🏻 🌹 *धन्यवाद* 🌹🙏🏻🙏🏻
+⊶───────⊱◈◈◈⊰──────⊶`;
  window.open("https://wa.me/91"+c.phone+"?text="+encodeURIComponent(msg),"_blank");
 }
 function closeModal(id){document.getElementById(id).style.display="none";}
@@ -1025,32 +932,149 @@ function renderMarkets(){
  marketRows.innerHTML=markets.map((m,i)=>`<tr><td>${i+1}</td><td>${m}</td><td id="res${i}">${esc(results[m]||"—")}</td><td><button class="green sendbtn" onclick="openSend(${i})">☘ SEND RESULT</button></td></tr>`).join("");
 }
 async function loadResults(){
- renderMarkets();
- const date=today();
- for(let i=0;i<markets.length;i++){
-  const m=markets[i],cell=document.getElementById("res"+i);
-  cell.textContent="...";
+  renderMarkets();
+
+  const date = today();
+  const cells = [];
+
+  for(let i = 0; i < markets.length; i++){
+    const cell = document.getElementById("res" + i);
+    if(cell) cell.textContent = "Loading...";
+    cells.push(cell);
+  }
+
   try{
-   const r=await fetch("/api/live-result?market="+encodeURIComponent(m)+"&date="+date);
-   const data=await r.json();
-   results[m]=data.result||"—";
-  }catch(e){results[m]="—";}
-  cell.textContent=results[m];
- }
+    const response = await fetch("/market_results.json?_=" + Date.now(), {
+      cache: "no-store"
+    });
+
+    if(!response.ok){
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+    let dayData = {};
+
+    if(data.updated_at && data.updated_at.slice(0, 10) === date){
+      dayData = data.markets || {};
+    }else{
+      dayData = (data.history && data.history[date]) || {};
+    }
+
+    for(let i = 0; i < markets.length; i++){
+      const market = markets[i];
+      const cell = cells[i];
+      const item = dayData[market] || {};
+
+      const result = String(item.result || "").trim();
+      const normalized = result.toUpperCase();
+
+      if(
+        result &&
+        normalized !== "NOT VERIFIED" &&
+        normalized !== "—" &&
+        normalized !== "-"
+      ){
+        results[market] = result;
+      }else{
+        results[market] = "—";
+      }
+
+      if(cell) cell.textContent = results[market];
+    }
+
+    console.log("Profit King results loaded:", date, results);
+
+  }catch(error){
+    console.error("Result loading error:", error);
+
+    for(let i = 0; i < markets.length; i++){
+      results[markets[i]] = "—";
+      if(cells[i]) cells[i].textContent = "—";
+    }
+  }
 }
+let resultSendQueue=[];
+let resultSendIndex=0;
+let resultSendMessage="";
+
 function openSend(i){
  const market=markets[i],result=results[market];
  if(!result||result==="—"||result==="..."){alert("या मार्केटचा रिजल्ट उपलब्ध नाही.");return;}
- if(!customers.length){alert("आधी ग्राहक नोंदणी करा.");return;}
- const msg=`🎭 *PROFIT KING* 🎭\n\n*${market.toUpperCase()}*\n\n*${result}*\n\n⊶───●⊱◈◈◈⊰●───⊶\n<●> ☺️ ☺️ ☺️ ☺️ <●>\n⊶───●⊱◈◈◈⊰●───⊶`;
- sendTitle.textContent=market+" — "+result;
- sendCustomerList.innerHTML=customers.map(c=>`<div class="customer"><div>👤</div><div>${esc(c.name)}<small>${esc(c.phone)}</small></div><button class="green" onclick="sendMarketTo('${c.phone}','${encodeURIComponent(msg)}')">WHATSAPP</button></div>`).join("");
- sendModal.style.display="flex";
+ const eligible=customers.filter(c=>c.active!==false && c.resultMessage!==false);
+ if(!eligible.length){alert("Result Message Yes आणि Active असलेले ग्राहक उपलब्ध नाहीत.");return;}
+
+ resultSendMessage=`🎭 *PROFIT KING* 🎭\n\n*${market.toUpperCase()}*\n\n*${result}*\n\n⊶───●⊱◈◈◈⊰●───⊶\n<●> ☺️ ☺️ ☺️ ☺️ <●>\n⊶───●⊱◈◈◈⊰●───⊶`;
+
+ document.getElementById("sendTitle").textContent=market+" — "+result;
+ document.getElementById("sendCustomerList").innerHTML=eligible.map((c,i)=>`
+  <label class="customer" style="display:flex;align-items:center;gap:10px">
+   <input type="checkbox" class="result-recipient" value="${esc(c.phone)}" checked>
+   <span>👤 ${esc(c.name)}<small>${esc(c.phone)}</small></span>
+  </label>`).join("");
+
+ resultSendQueue=[];
+ resultSendIndex=0;
+ document.getElementById("resultSendStatus").textContent=eligible.length+" पात्र ग्राहक उपलब्ध.";
+ document.getElementById("startResultSend").style.display="block";
+ document.getElementById("nextResultSend").style.display="none";
+ document.getElementById("nextResultSend").textContent="➡ पुढील ग्राहक";
+ document.getElementById("sendModal").style.display="flex";
 }
-function sendMarketTo(phone,encoded){window.open("https://wa.me/91"+phone+"?text="+encoded,"_blank");sentToday++;sentCount.textContent=sentToday;}
+
+function toggleAllResult(checked){
+ document.querySelectorAll("#sendCustomerList .result-recipient").forEach(el=>el.checked=checked);
+}
+
+function startSelectedResults(){
+ const selected=[...document.querySelectorAll("#sendCustomerList .result-recipient:checked")];
+ const unique=[...new Set(selected.map(el=>el.value))];
+ if(!unique.length){alert("किमान एक ग्राहक निवडा.");return;}
+ resultSendQueue=unique;
+ resultSendIndex=0;
+ document.getElementById("startResultSend").style.display="none";
+ document.getElementById("nextResultSend").style.display="block";
+ openNextResultRecipient();
+}
+
+function openNextResultRecipient(){
+ if(resultSendIndex>=resultSendQueue.length){
+  document.getElementById("resultSendStatus").textContent="निवडलेल्या सर्व ग्राहकांची WhatsApp चॅट उघडली आहे.";
+  document.getElementById("nextResultSend").textContent="पूर्ण झाले";
+  return;
+ }
+ const phone=resultSendQueue[resultSendIndex];
+ const url="https://wa.me/91"+phone+"?text="+encodeURIComponent(resultSendMessage);
+ document.getElementById("resultSendStatus").textContent=
+  "ग्राहक "+(resultSendIndex+1)+" / "+resultSendQueue.length+" — "+phone+
+  ". WhatsApp मध्ये Send केल्यानंतर पुढील बटण दाबा.";
+ window.open(url,"_blank");
+ document.getElementById("nextResultSend").textContent=
+  resultSendIndex+1<resultSendQueue.length?"➡ पुढील ग्राहक":"✓ पूर्ण";
+}
+
+function nextSelectedResult(){
+ if(resultSendIndex>=resultSendQueue.length){
+  closeModal("sendModal");
+  resultSendQueue=[];
+  resultSendIndex=0;
+  return;
+ }
+ resultSendIndex++;
+ openNextResultRecipient();
+}
+
+function sendMarketTo(phone,encoded){
+ window.open("https://wa.me/91"+phone+"?text="+encoded,"_blank");
+ sentToday++;
+ sentCount.textContent=sentToday;
+}
+
 function showWeekly(){alert("सध्या पडताळलेली सुट्टी: Rajdhani Night — शनिवार. इतर मार्केटचे दिवस अजून पडताळलेले नाहीत.");}
 function showRules(){alert("मार्केट नियम पुढील टप्प्यात जोडता येतील.");}
 renderCustomers();renderMarkets();
+loadResults();
+setInterval(loadResults,60000);
 </script>
 
 <script id="matching-button-border-script">
@@ -1191,57 +1215,6 @@ renderCustomers();renderMarkets();
     updateTopHishobCard();
   }
 })();
-</script>
-
-
-<script>
-function filterOriginalCustomers(){
- const q=(document.getElementById("customerSearchBox").value||"").trim().toLowerCase();
- const list=document.getElementById("customerList");
- if(!list)return;
- Array.from(list.children).forEach(card=>{
-  card.style.display=card.textContent.toLowerCase().includes(q)?"":"none";
- });
-}
-
-window.addEventListener("load",function(){
- const panel=document.getElementById("customersPanel");
- const modals=[
-  document.getElementById("customerModal"),
-  document.getElementById("customerEditModal"),
-  document.getElementById("transactionModal")
- ].filter(Boolean);
-
- if(!panel){
-  alert("मूळ ग्राहक यादी सापडली नाही.");
-  return;
- }
-
- // ग्राहक यादीचे संपूर्ण मूळ कार्ड आणि त्यातील बटणे जशीच्या तशी ठेवा.
- function containsRequired(node){
-  return node===panel || node.contains(panel) ||
-         modals.some(m=>node===m || node.contains(m));
- }
-
- function hideOtherSections(parent){
-  Array.from(parent.children).forEach(child=>{
-   if(child===panel || modals.includes(child))return;
-   if(containsRequired(child)){
-    hideOtherSections(child);
-   }else{
-    child.style.setProperty("display","none","important");
-   }
-  });
- }
-
- hideOtherSections(document.body);
- panel.style.setProperty("display","block","important");
- panel.style.setProperty("visibility","visible","important");
- panel.style.setProperty("width","100%","important");
-
- // मूळ ग्राहकांची यादी पुन्हा दाखवा.
- if(typeof renderCustomers==="function")renderCustomers();
-});
 </script>
 
 </body>
