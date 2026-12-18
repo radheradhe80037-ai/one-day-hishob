@@ -1,12 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "one-day-hishob",
+  "name": "one-day-hishob-api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-18",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "one-day-hishob-db",
+      "database_id": "76e01783-05ac-4504-9421-56430000a46a"
+    }
+  ],
   "triggers": {
     "crons": ["* * * * *"]
   }
