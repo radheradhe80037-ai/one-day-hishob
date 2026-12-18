@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRIDEVI DAY - MARKET RESULT</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,sans-serif}
+body{
+ background:#eaf4ec url('page_texture.jpg') center top/100% auto repeat-y;
+ padding-bottom:25px;
+}
+header{
+ min-height:94px;padding:9px 10px;
+ display:grid;
+ grid-template-columns:42px minmax(0,1fr) 132px;
+ align-items:center;gap:7px;
+ background:linear-gradient(135deg,#174A80,#092d59);
+ border-bottom:4px solid #36a52b;color:white;
+}
+.back{
+ width:40px;height:42px;border:2px solid #8ce44c;
+ border-radius:12px;background:linear-gradient(#35b96b,#08723e);
+ color:white;font-size:26px;font-weight:bold;
+}
+.market-info{
+ display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.market-heading{
+ font-size:clamp(17px,5vw,25px);
+ font-weight:900;line-height:1.1;text-align:center;
+}
+.result-heading{
+ font-size:clamp(16px,4.5vw,23px);
+ color:#ffdc56;font-weight:900;text-align:center;line-height:1.1;
+}
+.date-area{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+input[type=date]{
+ width:100%;min-width:0;padding:7px 3px;
+ border:2px solid #8ce44c;border-radius:8px;
+ font-size:13px;font-weight:bold;background:white;color:#174a38;
+}
+.weekday{color:#ffdc56;font-size:17px;font-weight:900;text-align:center}
+.result-card{
+ max-width:520px;margin:18px auto;padding:16px;
+ background:white;border-radius:14px;box-shadow:0 3px 12px #0002;
+}
+.result-row{display:flex;gap:8px}
+#resultInput{
+ min-width:0;flex:1;padding:12px;border:2px solid #174a80;
+ border-radius:9px;font-size:20px;font-weight:bold;text-align:center;
+}
+#editResultButton{
+ padding:0 17px;border:0;border-radius:9px;
+ background:#174a80;color:white;font-weight:bold;
+}
+@media(max-width:390px){
+ header{grid-template-columns:36px minmax(0,1fr) 112px;gap:4px;padding:7px 5px}
+ .back{width:35px;height:39px}
+ .market-heading{font-size:16px}
+ .result-heading{font-size:15px}
+ input[type=date]{font-size:11px}
+ .weekday{font-size:15px}
+}
+
+#betCardList{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bet-card{
+ background:white;border:2px solid #444;border-radius:11px;
+ padding:4px 3px;text-align:center;min-width:0;
+}
+.bet-card h3{
+ margin:1px 0 3px;color:#111;font-size:clamp(12px,3.5vw,22px);
+ white-space:nowrap;
+}
+.bet-card input{
+ width:100%;min-width:0;border:0;background:transparent;
+ text-align:center;font-weight:bold;font-size:clamp(13px,4vw,22px);
+ padding:5px 0;outline:none;
+}
+.red-line{height:1px;background:#ff4545;margin:0 -5px}
+.blue-line{height:1px;background:#4555ff;margin:3px 2px}
+.bet-value{font-size:clamp(18px,5vw,28px);font-weight:bold}
+\n
+.bet-card input{display:none}
+.bet-number{
+ color:#111;font-weight:900;
+ font-size:clamp(17px,4.5vw,28px);
+ padding:1px 0;text-align:center;
+}
+\n
+.header-actions{position:relative;display:flex;justify-content:center;align-items:center}
+.menu-dots{width:38px;height:42px;border:1px solid #8ce44c;border-radius:9px;background:#174a80;color:white;font-size:29px;font-weight:bold;line-height:1}
+.sridevi-menu{display:none;position:absolute;right:0;top:47px;z-index:50;min-width:145px;background:white;border:1px solid #174a80;border-radius:9px;box-shadow:0 3px 12px #0004;padding:5px}
+.sridevi-menu button{width:100%;padding:11px 8px;border:0;border-radius:6px;background:white;color:#174a80;font-weight:bold;text-align:left}
+.open-close-row{align-items:center}
+.open-close-row button{min-width:0}
+.date-area{flex:1;min-width:0;padding:5px;background:white;border:2px solid #174a80;border-radius:10px;box-shadow:0 2px 5px #0002}
+.date-area > input[type=date]{display:none}
+.date-area .weekday{color:#174a80;font-size:15px}
+.rate-modal{display:none;position:fixed;inset:0;z-index:100;background:#0008;align-items:center;justify-content:center;padding:15px}
+.rate-box{width:100%;max-width:340px;background:white;border-radius:13px;padding:17px;box-shadow:0 4px 18px #0005}
+.rate-box h3{text-align:center;color:#174a80;margin:0 0 15px}
+.rate-box label{display:block;font-weight:bold;margin:10px 0 4px;color:#333}
+.rate-box input{width:100%;padding:10px;border:1px solid #888;border-radius:7px;font-size:16px}
+.rate-actions{display:flex;gap:8px;margin-top:16px}
+.rate-actions button{flex:1;padding:11px;border:0;border-radius:7px;color:white;font-weight:bold}
+.rate-save{background:#168344}.rate-close{background:#555}
+@media(max-width:390px){
+ header{grid-template-columns:36px minmax(0,1fr) 38px}
+ .menu-dots{width:34px}
+ .open-close-row{gap:5px;padding:8px}
+ .open-close-row button{font-size:15px}
+ .date-area{padding:3px}
+ .date-area input[type=date]{font-size:10px}
+ .date-area .weekday{font-size:13px}
+}
+
+
+/* Header आणि date card सुधारणा */
+header{
+ min-height:94px;
+ grid-template-columns:42px minmax(0,1fr) 42px;
+ padding:9px 12px;
+ gap:8px;
+}
+.market-info{min-width:0}
+.market-heading{white-space:nowrap}
+.header-actions{width:42px;justify-self:end}
+.menu-dots{
+ width:40px;height:44px;
+ display:flex;align-items:center;justify-content:center;
+ font-size:29px;
+}
+.open-close-row{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);
+ align-items:stretch;
+ gap:8px;
+ padding:12px;
+}
+.open-close-row button{width:100%;height:60px}
+.date-area{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ min-width:0;
+ min-height:60px;
+ padding:5px 3px;
+ background:white;
+ border:2px solid #174a80;
+ border-radius:12px;
+}
+.date-display{
+ color:#174a80;
+ font-size:14px;
+ font-weight:900;
+ text-align:center;
+ white-space:nowrap;
+}
+.date-area input[type=date]{
+ position:absolute;
+ top:0;left:0;
+ width:100%;height:34px;
+ opacity:0;
+ z-index:2;
+ cursor:pointer;
+}
+.date-area .weekday{
+ color:#174a80;
+ font-size:15px;
+ margin-top:3px;
+}
+@media(max-width:390px){
+ header{grid-template-columns:36px minmax(0,1fr) 38px}
+ .header-actions{width:36px}
+ .menu-dots{width:34px;height:40px}
+ .open-close-row{
+  grid-template-columns:minmax(0,1fr) 105px minmax(0,1fr);
+  gap:5px;padding:9px 7px;
+ }
+ .open-close-row button{height:55px;font-size:16px}
+ .date-display{font-size:12px}
+ .date-area .weekday{font-size:13px}
+}
+
+
+.date-top{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ width:100%;
+}
+.date-display{
+ font-size:13px;
+ font-weight:900;
+ color:#174a80;
+ white-space:nowrap;
+}
+.calendar-wrap{
+ position:relative;
+ width:27px;
+ height:27px;
+ flex:0 0 27px;
+}
+.calendar-icon{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ width:27px;
+ height:27px;
+ font-size:20px;
+}
+.calendar-wrap input[type=date]{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ opacity:0;
+ cursor:pointer;
+ z-index:3;
+}
+.date-area .weekday{
+ font-size:16px;
+ font-weight:900;
+ color:#174a80;
+ margin-top:5px;
+}
+@media(max-width:390px){
+ .date-top{gap:3px}
+ .date-display{font-size:11px}
+ .calendar-wrap,.calendar-icon{width:24px;height:24px}
+ .calendar-wrap{flex-basis:24px}
+ .calendar-icon{font-size:18px}
+ .date-area .weekday{font-size:14px}
+}
+
+</style>
+</head>
+<body>
+<header>
+ <button class="back" onclick="location.href='one_day_hishob.html'">‹</button>
+ <div class="market-info">
+  <div class="market-heading">SRIDEVI DAY</div>
+  <div class="result-heading" id="resultHeading">--</div>
+ </div>
+ <div class="header-actions">
+  <button class="menu-dots" onclick="toggleSrideviMenu()">⋮</button>
+  <div id="srideviMenu" class="sridevi-menu">
+   <button onclick="openSrideviRateSettings()">RATE SETTING</button>
+  </div>
+ </div>
+</header>
+
+<div class="open-close-row">
+ <button class="open-btn" onclick="showBetCards('OPEN')">OPEN</button>
+ <div class="date-area">
+  <div class="date-top">
+   <div id="dateDisplay" class="date-display">तारीख</div>
+   <div class="calendar-wrap">
+    <span class="calendar-icon">📅</span>
+    <input type="date" id="marketDate" aria-label="तारीख बदला">
+   </div>
+  </div>
+  <div class="weekday" id="weekday">वार</div>
+ </div>
+ <button class="close-btn" onclick="showBetCards('CLOSE')">CLOSE</button>
+</div>
+
+<div id="betCards" style="display:none;padding:10px;max-width:520px;margin:auto;">
+ <h3 id="betTitle" style="text-align:center;color:#174a80;margin:5px 0 12px;"></h3>
+ <div id="betCardList"></div>
+<div id="whatsappPasteSection" style="margin:12px 10px;">
+  <h3 style="font-size:16px;text-align:center;margin:5px;">WHATSAPP MESSAGE PASTE</h3>
+  
+<textarea id="whatsappPasteBox" placeholder="येथे WhatsApp मेसेज पेस्ट करा..."
+    style="width:100%;height:300px;box-sizing:border-box;padding:10px;border:2px solid #333;border-radius:10px;font-size:14px;resize:vertical;"></textarea>
+
+<button id="whatsappPasteButton" onclick="pasteSrideviWhatsAppText()"
+style="padding:10px 24px;background:#168447;color:white;border:0;border-radius:8px;font-weight:bold;font-size:15px;margin:5px 0;">
+PASTE
+</button>
+<button type="button" id="sdCheckButton" onclick="window.sdCheckMessages()" style="padding:10px 24px;background:#174a80;color:white;border:0;border-radius:8px;font-weight:bold;font-size:15px;margin:5px 0 5px 7px;">CHECK</button>
+
+<button type="button" id="sdPdfButton" onclick="sdOpenPdfFiles()"
+style="padding:10px 22px;background:#7c3aed;color:white;border:0;border-radius:8px;font-weight:bold;font-size:15px;margin:5px 0 5px 7px;">PDF</button>
+<button type="button" id="sdTotalClearButton" onclick="sdClearTotal()" style="padding:10px 18px;background:#dc2626;color:white;border:0;border-radius:8px;font-weight:bold;font-size:15px;margin:5px 0 5px 7px;">TOTEL C</button>
+</div>
+
+</div>
+
+<style>
+#betCards{
+ display:none;
+ max-width:520px;
+ margin:10px auto;
+ padding:10px;
+}
+#betTitle{
+ text-align:center;
+ color:#174a80;
+ margin:5px 0 12px;
+}
+#betCardList{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;
+}
+.bet-card{
+ background:rgba(255,255,255,.92);
+ border:2px solid #176b50;
+ border-radius:13px;
+ padding:12px 7px;
+ text-align:center;
+ min-width:0;
+ box-shadow:0 2px 5px #0001;
+}
+.bet-card h3{
+ margin:0 0 10px;
+ color:#625477;
+ font-size:15px;
+}
+.bet-card input{
+ width:100%;
+ min-width:0;
+ padding:8px 4px;
+ margin:3px 0;
+ border:1px solid #c5d0d5;
+ border-radius:7px;
+ background:white;
+ text-align:center;
+ font-size:15px;
+}
+.bet-card .field-label{
+ display:block;
+ color:#625477;
+ font-size:12px;
+ margin-top:5px;
+}
+</style>
+
+<script>
+window.showBetCards = function(type){
+ try {
+  const area=document.getElementById('betCards');
+  if(area && area.style.display!=='none' && area.style.display!==''){
+   const box=document.getElementById('whatsappPasteBox');
+   if(box) sdCurrentSession.rawText=box.value;
+   sdSaveSession();
+  }
+  sdCurrentType=String(type||'OPEN').toUpperCase()==='CLOSE'?'CLOSE':'OPEN';
+  document.getElementById('betTitle').textContent=sdCurrentType+' HISHOB';
+  area.style.display='block';
+  sdLoadSession();
+  sdRenderCards();
+ } catch(e) {
+  alert('HISHOB ERROR: '+e.message);
+ }
+};
+
+</script>
+
+<style>
+.open-close-row{
+ display:flex;
+ gap:10px;
+ padding:12px;
+ width:100%;
+}
+.open-close-row button{
+ flex:1;
+ height:52px;
+ border:0;
+ border-radius:10px;
+ color:white;
+ font-size:19px;
+ font-weight:900;
+}
+.open-btn{background:#168344;}
+.close-btn{background:#174A80;}
+
+/* Smaller bet cards and text */
+.bet-card{padding:2px 2px !important;border-radius:8px !important;}
+.bet-card h3{font-size:clamp(10px,2.8vw,16px) !important;margin:1px 0 2px !important;}
+.bet-number{font-size:clamp(13px,3.5vw,21px) !important;padding:0 !important;}
+#betCardList{gap:5px !important;}
+
+</style>
+
+<input id="resultInput" type="text" hidden>
+<button id="editResultButton" hidden></button>
+<script>
+const dateInput=document.getElementById("marketDate");
+const weekdayBox=document.getElementById("weekday");
+const resultHeading=document.getElementById("resultHeading");
+const resultInput=document.getElementById("resultInput");
+const editButton=document.getElementById("editResultButton");
+
+const dateStorageKey="srideviDaySelectedDate";
+const resultStorageKey="customerHishobResults";
+const marketName="Sridevi Day";
+
+const weekdays=["रविवार","सोमवार","मंगळवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"];
+
+function localToday(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function showDate(value){
+ if(!value)return;
+ const p=value.split("-").map(Number);
+ const d=new Date(p[0],p[1]-1,p[2]);
+ weekdayBox.textContent=weekdays[d.getDay()];
+ const display=document.getElementById("dateDisplay");
+ if(display){
+  display.textContent=String(p[2]).padStart(2,"0")+"-"+String(p[1]).padStart(2,"0")+"-"+p[0];
+ }
+}
+
+let savedResults={};
+try{
+ savedResults=JSON.parse(localStorage.getItem(resultStorageKey)||"{}");
+}catch(e){
+ savedResults={};
+}
+let resultEditMode=false;
+let liveRequestNumber=0;
+let livePollInFlight=false;
+
+// आधी निवडलेली तारीख कायम ठेवा.
+const savedDate=localStorage.getItem(dateStorageKey);
+const validDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v||"") &&
+ !isNaN(new Date(v+"T00:00:00").getTime());
+
+dateInput.value=validDate(savedDate)?savedDate:localToday();
+localStorage.setItem(dateStorageKey,dateInput.value);
+showDate(dateInput.value);
+
+async function getStoredMarketResult(date,market){
+ try{
+  const response=await fetch("/market_results.json",{cache:"no-store"});
+  if(!response.ok)return "";
+  const data=await response.json();
+  const sourceDate=data.updated_at?data.updated_at.slice(0,10):"";
+
+  if(sourceDate===date){
+   const current=data.markets&&data.markets[market];
+   if(current&&
+      (current.status==="VERIFIED"||current.status==="OPEN_VERIFIED")&&
+      current.result&&current.result!=="NOT VERIFIED"){
+    return current.result;
+   }
+   return "";
+  }
+
+  const old=data.history&&data.history[date]&&data.history[date][market];
+  if(old&&old.result)return old.result;
+  return "";
+ }catch(e){
+  console.log("Result read error:",e);
+  return "";
+ }
+}
+
+async function showResults(){
+ const date=dateInput.value;
+ const key=date+"|"+marketName;
+ const item=savedResults[key];
+
+ resultEditMode=false;
+ resultInput.readOnly=true;
+
+ if(item&&item.manual){
+  resultInput.value=item.value||"";
+  resultHeading.textContent=item.value||"--";
+  editButton.textContent="CLEAR";
+  return;
+ }
+
+ resultInput.value="";
+ resultHeading.textContent="--";
+ editButton.textContent="EDIT";
+
+ const requestNumber=++liveRequestNumber;
+ const result=await getStoredMarketResult(date,marketName);
+
+ if(requestNumber!==liveRequestNumber||dateInput.value!==date)return;
+
+ if(result&&!savedResults[key]){
+  resultInput.value=result;
+  resultHeading.textContent=result;
+ }
+}
+
+function editOrSaveResult(){
+ const key=dateInput.value+"|"+marketName;
+
+ if(!resultEditMode){
+  if(savedResults[key]&&savedResults[key].manual){
+   delete savedResults[key];
+   localStorage.setItem(resultStorageKey,JSON.stringify(savedResults));
+   showResults();
+   return;
+  }
+  resultEditMode=true;
+  resultInput.readOnly=false;
+  editButton.textContent="SAVE";
+  resultInput.focus();
+  return;
+ }
+
+ const value=resultInput.value.trim();
+ if(!value){alert("निकाल लिहा.");return;}
+
+ savedResults[key]={value:value,manual:true};
+ localStorage.setItem(resultStorageKey,JSON.stringify(savedResults));
+ resultEditMode=false;
+ resultInput.readOnly=true;
+ showResults();
+}
+
+dateInput.addEventListener("change",()=>{
+ if(!dateInput.value)return;
+ localStorage.setItem(dateStorageKey,dateInput.value);
+ showDate(dateInput.value);
+ showResults();
+ if(document.getElementById("betCards").style.display!=="none"){sdLoadSession();sdRenderCards();}
+});
+
+async function pollSelectedResult(){
+ if(livePollInFlight||resultEditMode)return;
+
+ const date=dateInput.value;
+ const key=date+"|"+marketName;
+ if(savedResults[key]&&savedResults[key].manual)return;
+
+ livePollInFlight=true;
+ try{
+  const result=await getStoredMarketResult(date,marketName);
+  if(dateInput.value!==date||resultEditMode||
+     (savedResults[key]&&savedResults[key].manual))return;
+
+  if(result){
+   resultInput.value=result;
+   resultHeading.textContent=result;
+  }
+ }finally{
+  livePollInFlight=false;
+ }
+}
+
+setInterval(pollSelectedResult,60000);
+showResults();
+
+
+
+/* SD_CHECK_REVIEW_V1 */
+function escapeHtml(s){
+ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function pkWinEscape(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function pkWinPanelInfo(panel){
+ const value=String(panel||"").replace(/\D/g,"");
+ if(value.length!==3)return null;
+ const digits=value.split("").map(Number);
+ const counts={};
+ digits.forEach(n=>counts[n]=(counts[n]||0)+1);
+ const same=Object.values(counts).sort((a,b)=>b-a);
+ const kind=same[0]===3?"TP":same[0]===2?"DP":"SP";
+ return {
+  panel:value,
+  single:String(digits.reduce((a,b)=>a+b,0)%10),
+  kind
+ };
+}
+
+function pkWinGetBets(tx){
+ if(Array.isArray(tx.parsedBets))return tx.parsedBets;
+ if(Array.isArray(tx.bets))return tx.bets;
+ try{
+  const parsed=pkParseEditableBets(tx.message||"");
+  if(Array.isArray(parsed))return parsed;
+  if(parsed && Array.isArray(parsed.bets))return parsed.bets;
+ }catch(e){console.log("Winning bet parse error:",e);}
+ return [];
+}
+
+function pkWinPayout(kind,points){
+ const p=Number(points)||0;
+ if(p<=0)return 0;
+ if(kind==="Single"){
+  if(p%11===0)return (p/11)*100;
+  return (Number(customerRates.single10)||0)*(p/10);
+ }
+ if(kind==="Jodi"){
+  if(p%11===0)return (p/11)*1000;
+  return (Number(customerRates.jodi10)||0)*(p/10);
+ }
+ const rate={
+  SP:Number(customerRates.panelSingle)||0,
+  DP:Number(customerRates.panelDouble)||0,
+  TP:Number(customerRates.panelTriple)||0
+ }[kind]||0;
+ return rate*(p/10);
+}
+
+async function pkCalculateWinning(date,sourceTransactions){
+ const resultData={markets:{},history:{},updated_at:""};
+ try{
+  const response=await fetch("/market_results.json",{cache:"no-store"});
+  if(response.ok){
+   const data=await response.json();
+   resultData.markets=data.markets||{};
+   resultData.history=data.history||{};
+   resultData.updated_at=data.updated_at||"";
+  }
+ }catch(e){
+  console.log("Winning result read error:",e);
+ }
+
+ const totals={Open:0,Close:0};
+ const points={Open:0,Close:0};
+ const details={Open:[],Close:[]};
+ const ids=Array.isArray(pkCurrentBatchIds)?pkCurrentBatchIds:[];
+ const txs=Array.isArray(sourceTransactions)
+ ?sourceTransactions.filter(x=>!x.date||x.date===date)
+ :(Array.isArray(pkTransactions)
+ ?pkTransactions.filter(x=>ids.includes(x.id)&&x.date===date):[]);
+
+ const marketCache={};
+
+ for(const tx of txs){
+  const side=tx.type==="Open"?"Open":
+   tx.type==="Final / Close"?"Close":null;
+  if(!side)continue;
+
+  const market=tx.market;
+  const key=date+"|"+market;
+  if(!marketCache[key]){
+   let item=null;
+   const manual=typeof savedResults!=="undefined"?savedResults[key]:null;
+
+   if(manual && manual.manual && manual.value){
+    item={result:String(manual.value),status:"VERIFIED"};
+   }else if(resultData.updated_at.slice(0,10)===date){
+    item=resultData.markets[market]||null;
+   }else{
+    item=(resultData.history[date]||{})[market]||null;
+   }
+
+   if(!item || !["VERIFIED","OPEN_VERIFIED"].includes(item.status) ||
+      !item.result || item.result==="NOT VERIFIED"){
+    marketCache[key]={valid:false};
+   }else{
+    const parts=String(item.result).split("-").map(x=>x.trim());
+    marketCache[key]={
+     valid:true,
+     status:item.status,
+     open:parts[0]||"",
+     jodi:parts.length>=3?parts[1]:"",
+     close:parts.length>=3?parts[2]:""
+    };
+   }
+  }
+
+  const result=marketCache[key];
+  if(!result.valid)continue;
+  if(side==="Close" && result.status!=="VERIFIED")continue;
+
+  const panel=side==="Open"?result.open:result.close;
+  const info=pkWinPanelInfo(panel);
+  if(!info)continue;
+
+  const bets=pkWinGetBets(tx);
+  for(const bet of bets){
+   const number=String(bet.bet==null?"":bet.bet).trim();
+   const kind=String(bet.kind||"").toUpperCase();
+   const unit=Number(bet.unitAmount)||Number(bet.amount)||0;
+   if(!number || unit<=0)continue;
+
+   let wonKind="";
+   let winningPoints=unit;
+
+   if(kind==="SINGLE" || kind==="SINGLE "){
+    if(number===info.single)wonKind="Single";
+   }else if(kind==="JODI"){
+    if(result.jodi && number===result.jodi)wonKind="Jodi";
+   }else if(["SP","DP","TP","DPT"].includes(kind)){
+    if(number===info.single){
+     if(kind==="DPT"){
+      if(info.kind==="DP" || info.kind==="TP")wonKind=info.kind;
+     }else if(kind===info.kind){
+      wonKind=kind;
+     }
+    }
+   }else if(kind==="PANA"){
+    if(number===info.panel)wonKind=info.kind;
+   }else{
+    if(number.length===1 && number===info.single)wonKind="Single";
+    else if(number.length===2 && result.jodi && number===result.jodi)wonKind="Jodi";
+    else if(number.length===3 && number===info.panel)wonKind=info.kind;
+   }
+
+   if(!wonKind)continue;
+
+   const amount=pkWinPayout(wonKind,winningPoints);
+   if(amount<=0)continue;
+
+   totals[side]+=amount;
+   points[side]+=winningPoints;
+   const originalText=String(tx.originalMessage||tx.message||"");
+ details[side].push({
+  market,kind:wonKind,bet:number,points:winningPoints,amount,
+  message:originalText,
+  messageNumber:pkWinMessageNumber(originalText,tx),
+  winningLine:pkWinFindWinningLine(originalText,number,tx.message||"")
+ });
+  }
+ }
+
+ return {totals,points,details};
+}
+
+
+function pkWinMessageNumber(originalText,tx){
+ const messages=[];
+ try{
+  (Array.isArray(pkCurrentBatchRaw)?pkCurrentBatchRaw:[]).forEach(raw=>{
+   pkSplitWhatsAppMessages(raw).forEach(m=>messages.push(String(m||"").trim()));
+  });
+ }catch(e){}
+ const target=String(originalText||"").trim();
+ if(target){
+  let i=messages.findIndex(m=>m===target);
+  if(i<0)i=messages.findIndex(m=>m.includes(target)||target.includes(m));
+  if(i>=0)return i+1;
+ }
+ const all=[
+  ...(Array.isArray(pkTransactions)?pkTransactions:[]),
+  ...(Array.isArray(pkPendingTransactions)?pkPendingTransactions:[]),
+  ...(Array.isArray(pkStagedTransactions)?pkStagedTransactions:[])
+ ];
+ const i=all.findIndex(x=>x===tx);
+ return i>=0?i+1:1;
+}
+
+function pkWinFindWinningLine(originalText,number,fallbackText){
+ const escaped=String(number||"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ if(!escaped)return "";
+ const re=new RegExp("(^|[^0-9])"+escaped+"([^0-9]|$)");
+ let found=String(originalText||"").split(/\r?\n/).filter(line=>re.test(line));
+ if(!found.length){
+  found=String(fallbackText||"").split(/\r?\n/).filter(line=>re.test(line));
+ }
+ return found.join("\n");
+}
+
+async function pkShowWinningReview(){
+ try{
+  const dateInput=document.getElementById("datePicker");
+  const date=dateInput?dateInput.value:new Date().toISOString().slice(0,10);
+  const ids=Array.isArray(pkCurrentBatchIds)?pkCurrentBatchIds:[];
+  const saved=Array.isArray(pkTransactions)
+   ?pkTransactions.filter(x=>ids.includes(x.id)&&(!x.date||x.date===date)):[];
+  const pending=Array.isArray(pkPendingTransactions)
+   ?pkPendingTransactions.filter(x=>!x.date||x.date===date):[];
+  const staged=Array.isArray(pkStagedTransactions)
+   ?pkStagedTransactions.filter(x=>!x.date||x.date===date):[];
+
+  const combined=[...saved,...pending,...staged];
+  const unique=[];
+  const seenTx=new Set();
+
+  combined.forEach(x=>{
+   const bets=pkWinGetBets(x);
+   const key=[
+    x.market||"",x.type||"",
+    String(x.originalMessage||x.message||"").trim(),
+    JSON.stringify(bets)
+   ].join("|");
+   if(!seenTx.has(key)){
+    seenTx.add(key);
+    unique.push(x);
+   }
+  });
+
+  const win=await pkCalculateWinning(date,unique);
+  const all=[
+   ...win.details.Open.map(x=>({...x,side:"OPEN"})),
+   ...win.details.Close.map(x=>({...x,side:"CLOSE"}))
+  ];
+
+  // Remove repeated winning entries from the same original WhatsApp message.
+  const seenWins=new Set();
+  const clean=[];
+  all.forEach(x=>{
+   const key=[
+    x.side,x.market,x.kind,x.bet,x.points,x.amount,
+    x.messageNumber,String(x.message||"").trim()
+   ].join("|");
+   if(!seenWins.has(key)){
+    seenWins.add(key);
+    clean.push(x);
+   }
+  });
+
+  let modal=document.getElementById("pkWinningModal");
+  if(!modal){
+   modal=document.createElement("div");
+   modal.id="pkWinningModal";
+   modal.style.cssText="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100001;overflow:auto;padding:10px;box-sizing:border-box";
+   document.body.appendChild(modal);
+  }
+
+  const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const closeButton="<button onclick=\"document.getElementById('pkWinningModal').style.display='none'\">✕</button>";
+
+  if(!clean.length){
+   modal.innerHTML='<div style="background:white;color:#222;max-width:650px;margin:15px auto;padding:16px;border-radius:12px"><div style="display:flex;justify-content:space-between"><b>🏆 WINNING MESSAGES</b>'+closeButton+'</div><p>सध्या VERIFIED निकालानुसार विनिंग मेसेज मिळाला नाही.</p></div>';
+  }else{
+   const groups=new Map();
+
+   clean.forEach(x=>{
+    const key=String(x.messageNumber)+"|"+x.message;
+    if(!groups.has(key)){
+     groups.set(key,{number:x.messageNumber,message:x.message,lines:[],wins:[]});
+    }
+    const g=groups.get(key);
+    String(x.winningLine||"").split(/\r?\n/).forEach(line=>{
+     if(line.trim()&&!g.lines.includes(line.trim()))g.lines.push(line.trim());
+    });
+    g.wins.push(x);
+   });
+
+   
+const makeSideSummary=(side)=>{
+  const rows=clean.filter(x=>x.side===side);
+  const totalBet=rows.reduce((sum,x)=>sum+Number(x.points||0),0);
+  const kindOrder=["SINGLE","JODI","SP","DP","TP"];
+  let items=[];
+
+  kindOrder.forEach(kind=>{
+    const matches=rows.filter(x=>String(x.kind||"").toUpperCase()===kind);
+    if(!matches.length)return;
+
+    const bet=matches.reduce((sum,x)=>sum+Number(x.points||0),0);
+    const winning=matches.reduce((sum,x)=>sum+Number(x.amount||0),0);
+
+    items.push(
+      '<b>'+kind+'</b> - '+money(bet)+' = '+
+      '<b style="color:#c00000">'+money(winning)+'</b>'
+    );
+  });
+
+  const isOpen=side==="OPEN";
+  const bg=isOpen?"#eaf2ff":"#fff0ee";
+  const color=isOpen?"#2459a6":"#c0392b";
+  const label=isOpen?"🔵 OPEN":"🔴 CLOSE";
+
+  return '<div style="background:'+bg+';padding:10px;border-radius:8px;margin:8px 0;line-height:1.9;color:#222">'+
+    '<b style="color:'+color+'">'+label+'</b> | '+
+    '<b>टोटल बेट - '+money(totalBet)+'</b>'+
+    (items.length?' | '+items.join(' | '):' | विनिंग नाही')+
+    '</div>';
+};
+
+const summaryHtml=makeSideSummary("OPEN")+makeSideSummary("CLOSE");
+
+// Restore winning WhatsApp messages with their original sequence numbers.
+const messageGroups=new Map();
+
+clean.forEach(x=>{
+  const key=String(x.messageNumber)+"|"+String(x.message||"");
+  if(!messageGroups.has(key)){
+    messageGroups.set(key,{
+      number:x.messageNumber,
+      message:x.message||"",
+      lines:[],
+      wins:[]
+    });
+  }
+  const g=messageGroups.get(key);
+  String(x.winningLine||"").split(/\r?\n/).forEach(line=>{
+    const t=line.trim();
+    if(t&&!g.lines.includes(t))g.lines.push(t);
+  });
+  g.wins.push(x);
+});
+
+let cardsHtml="";
+
+[...messageGroups.values()].sort((a,b)=>{
+  const na=Number(a.number), nb=Number(b.number);
+  if(Number.isFinite(na)&&Number.isFinite(nb))return na-nb;
+  return String(a.number).localeCompare(String(b.number),undefined,{numeric:true});
+}).forEach(g=>{
+  const messageHtml=String(g.message).split(/\r?\n/).map(line=>{
+    const green=g.lines.includes(line.trim())&&line.trim()!=="";
+    return '<div style="padding:3px 5px;'+
+      (green?'background:#d8f7df;color:#08752b;font-weight:bold;border-radius:4px;':'color:#222;')+
+      '">'+(pkWinEscape(line)||"&nbsp;")+'</div>';
+  }).join("");
+
+  const detailsHtml=g.wins.map(x=>
+    '<div style="margin-top:5px;padding:6px;border-radius:6px;background:'+
+    (x.side==="OPEN"?'#e4f5e8':'#fde9e7')+';color:#111">'+
+    '<b>'+(x.side==="OPEN"?'🔵 OPEN':'🔴 CLOSE')+'</b> | '+
+    pkWinEscape(x.market)+' | '+pkWinEscape(x.kind)+' | '+
+    pkWinEscape(x.bet)+' — <b>'+pkWinEscape(x.points)+
+    ' पॉइंट</b> = <b style="color:#c00000">'+money(x.amount)+'</b></div>'
+  ).join("");
+
+  cardsHtml+='<div style="border:1px solid #ccc;border-radius:9px;padding:10px;margin:10px 0;background:#fff;color:#222">'+
+    '<div style="font-weight:bold;margin-bottom:7px">📩 WhatsApp मेसेज क्रमांक: '+
+    pkWinEscape(g.number)+'</div>'+
+    '<div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6">'+
+    messageHtml+'</div>'+
+    '<div style="border-top:1px solid #ddd;margin-top:8px;padding-top:7px">'+
+    detailsHtml+'</div></div>';
+});
+
+
+const total=clean.reduce((sum,x)=>sum+Number(x.amount||0),0);
+   const openTotal=clean.filter(x=>x.side==="OPEN").reduce((sum,x)=>sum+Number(x.amount||0),0);
+   const closeTotal=clean.filter(x=>x.side==="CLOSE").reduce((sum,x)=>sum+Number(x.amount||0),0);
+
+   modal.innerHTML='<div style="background:#f8fafc;color:#222;max-width:650px;margin:12px auto;padding:14px;border-radius:12px;max-height:94vh;overflow:auto">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 WINNING MESSAGES</b>'+closeButton+'</div>'+
+    '<div style="margin:10px 0;padding:10px;background:#e8f5e9;border-radius:8px;font-weight:bold">एकूण विनिंग: '+money(total)+'</div>'+
+    '<div style="padding:8px;background:#eef5ff;border-radius:7px;margin-bottom:8px"><b>🟢 OPEN:</b> '+money(openTotal)+'<br><b>🔴 CLOSE:</b> '+money(closeTotal)+'</div>'+
+    '<div style="font-size:12px;color:#08752b;margin-bottom:8px">हिरव्या रंगातील ओळी विनिंग झालेल्या आहेत.</div>'+
+    summaryHtml+cardsHtml+'</div>';
+  }
+
+  modal.style.display="block";
+ }catch(e){
+  console.error("Winning review error:",e);
+  alert("WINNING दाखवताना त्रुटी आली: "+e.message);
+ }
+}
+
+
+function pkGetExternalPaymentTotals(date){
+ const totals={onlineReceived:0,onlinePaid:0,cashReceived:0,cashPaid:0,total:0};
+ const phone=String(customerPhone||"").replace(/\D/g,"").slice(-10);
+ if(!phone || !date) return totals;
+ try{
+  const list=JSON.parse(localStorage.getItem("pkTransactions")||"[]");
+  if(!Array.isArray(list)) return totals;
+  list.forEach(x=>{
+   const txnPhone=String(x.customerPhone||"").replace(/\D/g,"").slice(-10);
+   if(txnPhone!==phone || x.date!==date) return;
+   const amount=Number(x.amount)||0;
+   if(amount<=0) return;
+   if(x.type==="in" && x.method==="online") totals.onlineReceived+=amount;
+   else if(x.type==="out" && x.method==="online") totals.onlinePaid+=amount;
+   else if(x.type==="in" && x.method==="cash") totals.cashReceived+=amount;
+   else if(x.type==="out" && x.method==="cash") totals.cashPaid+=amount;
+  });
+  totals.total=totals.onlineReceived+totals.onlinePaid+totals.cashReceived+totals.cashPaid;
+ }catch(e){console.warn("External payment read failed:",e);}
+ return totals;
+}
+
+async function previewPopup(){
+ const date=picker.value||new Date().toISOString().slice(0,10);
+ const dateLabel=document.getElementById("dateText").textContent;
+ const businessTotal=pkUpdateBusinessTotal();
+ const win=await pkCalculateWinning(date);
+ const totalWinning=win.totals.Open+win.totals.Close;
+ const data=pkGetSettlement(date);
+
+ const previousReceivable=Number(data.previousReceivable ?? (data.previousType==="receivable"?data.previousAmount:0))||0;
+ const previousCredit=Number(data.previousCredit ?? (data.previousType==="credit"?data.previousAmount:0))||0;
+
+ const externalPayments=pkGetExternalPaymentTotals(date);
+ const onlineReceived=(Number(data.onlineReceived)||0)+externalPayments.onlineReceived;
+ const onlinePaid=(Number(data.onlinePaid)||0)+externalPayments.onlinePaid;
+ const cashReceived=(Number(data.cashReceived)||0)+externalPayments.cashReceived;
+ const cashPaid=(Number(data.cashPaid)||0)+externalPayments.cashPaid;
+
+ const calculatedBalance=previousReceivable-previousCredit+
+  Number(businessTotal||0)-Number(totalWinning||0)-
+  onlineReceived-cashReceived+onlinePaid+cashPaid;
+
+ const balance=calculatedBalance;
+
+ const amount=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+ const rows=[];
+
+ rows.push("   ➦ *पूर्ण बेपार* ⟹\t\t"+amount(businessTotal)+"\t☚");
+
+ if(previousReceivable>0)
+  rows.push("   ❖ मागील बाकी होते ⟹\t\t"+amount(previousReceivable)+"\t☚");
+
+ if(previousCredit>0)
+  rows.push("   ❖ मागील शिल्लक होते ⟹\t\t"+amount(previousCredit)+"\t☚");
+
+ if(onlineReceived>0)
+  rows.push("   ❖ फोन पे मिळाले  ⟹\t\t"+amount(onlineReceived)+"\t☚");
+
+ if(onlinePaid>0)
+  rows.push("   ❖ फोन पे केले ⟹\t\t"+amount(onlinePaid)+"\t☚");
+
+ if(cashReceived>0)
+  rows.push("   ❖ नगद रक्कम मिळाले ⟹\t\t"+amount(cashReceived)+"\t☚");
+
+ if(cashPaid>0)
+  rows.push("   ❖ नगद रक्कम दिले ⟹\t\t"+amount(cashPaid)+"\t☚");
+
+ if(totalWinning>0)
+  rows.push("   ❖ आपली विनींग ⟹\t\t"+amount(totalWinning)+"\t☚");
+
+ if(balance>0)
+  rows.push("   ➥ _*आज मला घेणे*_ ⟹\t\t"+amount(balance)+"\t☚");
+ else if(balance<0)
+  rows.push("   ➥ _*आज शिल्लक आहे*_ ⟹\t\t-"+amount(Math.abs(balance))+"\t☚");
+
+ const lines=[
+  "⊶───────⊱◈◈◈⊰──────⊶\t\t",
+  "        📖 ◦•●◉✿ *हिशोब* ✿◉●•◦ 📖\t\t",
+  "┎───────⊱◈◈◈⊰───────┒",
+  "     📅 तारीख          : "+dateLabel,
+  " |───────⊱◈◈◈⊰────────|",
+  ...rows,
+  "┖────────⊱◈◈◈⊰──────┚",
+  "     🙏🏻🙏🏻 🌹 *धन्यवाद* 🌹🙏🏻🙏🏻",
+  "⊶───────⊱◈◈◈⊰──────⊶"
+ ];
+
+ window.pkCurrentHishobMessage=lines.join("\n");
+
+ const summary=document.getElementById("summary");
+ summary.style.whiteSpace="pre-wrap";
+ summary.style.lineHeight="1.8";
+ summary.textContent=window.pkCurrentHishobMessage;
+
+ document.getElementById("previewModal").style.display="flex";
+}
+
+
+// CUSTOMER MANAGER
+const customerId="sridevi_day";
+let hishobCustomers = JSON.parse(localStorage.getItem("customerHishobCustomers_"+customerId) || "[]");
+let hishobEditingCustomer = -1;
+let hishobMarketResults = {};
+
+function saveHishobCustomer(){
+ const name=document.getElementById("newCustomerName").value.trim();
+ const phone=document.getElementById("newCustomerPhone").value.replace(/\D/g,"");
+ if(!name){alert("ग्राहकाचे नाव टाका.");return;}
+ if(!/^[6-9]\d{9}$/.test(phone)){alert("योग्य 10 अंकी मोबाईल नंबर टाका.");return;}
+ if(hishobEditingCustomer>=0){
+   hishobCustomers[hishobEditingCustomer]={name,phone};
+   hishobEditingCustomer=-1;
+ }else{
+   if(hishobCustomers.some(c=>c.phone===phone)){alert("हा नंबर आधीच नोंदवला आहे.");return;}
+   hishobCustomers.push({name,phone});
+ }
+ localStorage.setItem("customerHishobCustomers_"+customerId,JSON.stringify(hishobCustomers));
+ document.getElementById("newCustomerName").value="";
+ document.getElementById("newCustomerPhone").value="";
+ renderHishobCustomers();
+}
+function renderHishobCustomers(){
+ const box=document.getElementById("hishobCustomerList");
+ if(!hishobCustomers.length){box.innerHTML='<p class="customer-small">अजून ग्राहक जोडलेले नाहीत.</p>';return;}
+ box.innerHTML=hishobCustomers.map((c,i)=>`
+ <div class="customer-list-row">
+  <span>${escapeHtml(c.name)}</span><span>${escapeHtml(c.phone)}</span>
+  <span><button onclick="editHishobCustomer(${i})">EDIT</button><button onclick="deleteHishobCustomer(${i})">DEL</button></span>
+ </div>`).join("");
+}
+function editHishobCustomer(i){
+ hishobEditingCustomer=i;
+ document.getElementById("newCustomerName").value=hishobCustomers[i].name;
+ document.getElementById("newCustomerPhone").value=hishobCustomers[i].phone;
+ document.getElementById("newCustomerName").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function deleteHishobCustomer(i){
+ if(!confirm("हा ग्राहक Delete करायचा आहे का?"))return;
+ hishobCustomers.splice(i,1);
+ localStorage.setItem("customerHishobCustomers_"+customerId,JSON.stringify(hishobCustomers));
+ renderHishobCustomers();
+}
+function hishobToday(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function renderHishobMarketRows(){
+ const box=document.getElementById("hishobMarketRows");
+ if(typeof marketAliases==="undefined"){box.textContent="मार्केट यादी लोड होत आहे...";return;}
+ box.innerHTML=marketAliases.map((m,i)=>`
+ <div class="market-send-row">
+  <span>${escapeHtml(m[0])}</span>
+  <strong id="hishobResult${i}">${escapeHtml(hishobMarketResults[m[0]]||"—")}</strong>
+  <button class="gold-btn" onclick="openHishobMarketSend(${i})">SEND RESULT</button>
+ </div>`).join("");
+}
+async function loadAllMarketResults(){
+ if(typeof marketAliases==="undefined")return;
+ const date=(typeof picker!=="undefined" && picker.value)?picker.value:hishobToday();
+ const box=document.getElementById("hishobMarketRows");
+ box.innerHTML=marketAliases.map((m,i)=>`
+ <div class="market-send-row"><span>${escapeHtml(m[0])}</span><strong id="hishobResult${i}">Loading...</strong><button class="gold-btn" onclick="openHishobMarketSend(${i})">SEND RESULT</button></div>`).join("");
+ for(let i=0;i<marketAliases.length;i++){
+   const market=marketAliases[i][0];
+   try{
+     const key=date+"|"+market;
+     const saved=(typeof savedResults!=="undefined")?savedResults[key]:null;
+     let result=(saved && saved.value)?saved.value:"";
+     if(!result){
+       result=await getStoredMarketResult(date,market);
+     }
+     hishobMarketResults[market]=result||"—";
+   }catch(e){hishobMarketResults[market]="—";}
+   const cell=document.getElementById("hishobResult"+i);
+   if(cell)cell.textContent=hishobMarketResults[market];
+ }
+}
+function openHishobMarketSend(i){
+ const market=marketAliases[i][0];
+ const result=hishobMarketResults[market];
+ if(!result || result==="—" || result==="Loading..."){
+   alert("या मार्केटचा रिजल्ट उपलब्ध नाही. आधी REFRESH ALL RESULTS करा.");
+   return;
+ }
+ if(!hishobCustomers.length){alert("आधी ग्राहकाचे नाव आणि मोबाईल नंबर जोडा.");return;}
+ const msg=`🎭 *PROFIT KING* 🎭
+
+*${market.toUpperCase()}*
+
+*${result}*
+
+⊶───●⊱◈◈◈⊰●───⊶
+<●> ☺️ ☺️ ☺️ ☺️ <●>
+⊶───●⊱◈◈◈⊰●───⊶`;
+ document.getElementById("hishobSendDetails").innerHTML=
+ `<p><b>${escapeHtml(market)}</b> — ${escapeHtml(result)}</p>
+ <p class="customer-small">प्रत्येक ग्राहकासाठी WhatsApp उघडेल. मेसेज पाठवण्यासाठी WhatsApp मधील SEND दाबा.</p>`+
+ hishobCustomers.map(c=>`<div class="customer-list-row"><span>${escapeHtml(c.name)}</span><span>${escapeHtml(c.phone)}</span><button class="gold-btn" onclick="window.open('https://wa.me/91${c.phone}?text='+encodeURIComponent(${JSON.stringify(msg)}),'_blank')">WHATSAPP</button></div>`).join("");
+ document.getElementById("hishobSendModal").style.display="flex";
+}
+
+function pkSplitWhatsAppMessages(raw){
+ const normalized=String(raw||"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+ const ts=/^\s*\[\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,\s*\d{1,2}:\d{2}\s*(?:am|pm)\]/i;
+ const lines=normalized.split("\n");
+ if(!lines.some(x=>ts.test(x))) return [normalized.trim()].filter(Boolean);
+ const out=[]; let current=[];
+ lines.forEach(line=>{ if(ts.test(line)&&current.length){out.push(current.join("\n").trim());current=[];} if(line.trim()) current.push(line); });
+ if(current.length) out.push(current.join("\n").trim());
+ return out;
+}
+
+function pkParseEditableBets(message){
+ const bets=[];
+ const lastAmounts={Single:null,Jodi:null,Pana:null,SP:null,DP:null,TP:null,DPT:null};
+ const panels={Single:1,Jodi:1,Pana:1,SP:12,DP:9,TP:1,DPT:10};
+
+ const lines=String(message||"").replace(/\r/g,"\n").split("\n");
+ for(let originalLine of lines){
+  let line=originalLine.trim();
+  line=line.replace(/^\s*\[[^\]]+\]\s*/,"");
+  if(!line || line.endsWith("..")) continue;
+
+
+  // Combined SP + DP: calculate both independently.
+  const combinedSPDP=/^(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(?:sp[\s=₹:.,;\-–\/|+_*#@]*dp|dp[\s=₹:.,;\-–\/|+_*#@]*sp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)$/i.exec(line);
+  if(combinedSPDP){
+   const bet=combinedSPDP[1],unit=Number(combinedSPDP[2]);
+   if(Number.isFinite(unit)&&unit>0){
+    lastAmounts.SP=unit;
+    lastAmounts.DP=unit;
+    bets.push({bet:bet,kind:"SP",unitAmount:unit,panels:12,amount:unit*12});
+    bets.push({bet:bet,kind:"DP",unitAmount:unit,panels:9,amount:unit*9});
+   }
+   continue;
+  }
+
+  // Combined SP + DPT: calculate both independently.
+  const combined=/^(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(?:sp[\s=₹:.,;\-–\/|+_*#@]*dpt|dpt[\s=₹:.,;\-–\/|+_*#@]*sp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)$/i.exec(line);
+  if(combined){
+   const bet=combined[1],unit=Number(combined[2]);
+   if(Number.isFinite(unit)&&unit>0){
+    lastAmounts.SP=unit;
+    lastAmounts.DPT=unit;
+    bets.push({bet:bet,kind:"SP",unitAmount:unit,panels:12,amount:unit*12});
+    bets.push({bet:bet,kind:"DPT",unitAmount:unit,panels:10,amount:unit*10});
+   }
+   continue;
+  }
+
+  // Explicit panel type: DPT must be checked before DP.
+  const typed=/^(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(dpt|sp|dp|tp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)$/i.exec(line);
+  if(typed){
+   const bet=typed[1];
+   const kind=typed[2].toUpperCase();
+   const unit=Number(typed[3]);
+   if(!Number.isFinite(unit)||unit<=0) continue;
+   lastAmounts[kind]=unit;
+   bets.push({
+    bet:bet,kind:kind,unitAmount:unit,
+    panels:panels[kind],amount:unit*panels[kind]
+   });
+   continue;
+  }
+
+
+  // Multiple numbers in one line share the ending amount.
+  const multi=/^\s*[-,;|/]*(\d{1,3}(?:\s*[-,;|/]+\s*\d{1,3})+)\s*[-,;|/]*(?:=\s*|[,;|/]+\s*)(\d+)\s*₹?\s*$/i.exec(line);
+  if(multi){
+   const unit=Number(multi[2]);
+   if(Number.isFinite(unit)&&unit>0){
+    const nums=multi[1].split(/[-,;|/]+/).map(v=>v.trim()).filter(Boolean);
+    for(const bet of nums){
+     const kind=bet.length===1?"Single":bet.length===2?"Jodi":"Pana";
+     lastAmounts[kind]=unit;
+     bets.push({bet:bet,kind:kind,unitAmount:unit,panels:1,amount:unit});
+    }
+   }
+   continue;
+  }
+
+  // Ordinary number=amount entries; ignore text headings and names.
+  if(/[A-Za-z\u0900-\u097F]/.test(line)) continue;
+
+  // Standalone number: inherit previous amount of the same bet type.
+  if(/^\d{1,3}$/.test(line)){
+   const bet=line;
+   const kind=bet.length===1?"Single":bet.length===2?"Jodi":"Pana";
+   const unit=lastAmounts[kind];
+   if(unit!==null){
+    bets.push({bet:bet,kind:kind,unitAmount:unit,panels:1,amount:unit});
+   }
+   continue;
+  }
+  // Standalone number: inherit previous amount of the same bet type.
+  if(/^\d{1,3}$/.test(line)){
+   const bet=line;
+   const kind=bet.length===1?"Single":bet.length===2?"Jodi":"Pana";
+   const unit=lastAmounts[kind];
+   if(unit!==null){
+    bets.push({bet:bet,kind:kind,unitAmount:unit,panels:1,amount:unit});
+   }
+   continue;
+  }
+  const re=/(\d{1,3})\s*([₹=.,;\-–\/|+_*#]+)\s*(\d*)/g;
+  let m;
+  while((m=re.exec(line))!==null){
+   const bet=m[1];
+   const kind=bet.length===1?"Single":bet.length===2?"Jodi":"Pana";
+   let unit=null;
+
+   if(m[3]){
+    unit=Number(m[3]);
+    if(Number.isFinite(unit)&&unit>0) lastAmounts[kind]=unit;
+    else unit=null;
+   }else{
+    unit=lastAmounts[kind];
+   }
+
+   if(unit!==null){
+    bets.push({
+     bet:bet,kind:kind,unitAmount:unit,
+     panels:1,amount:unit
+    });
+   }
+  }
+ }
+ return bets;
+}
+
+function pkRenderEditableMessage(message){
+    const lines=String(message||"").replace(/\r\n?/g,"\n").split("\n");
+    const lastAmounts={Single:null,Jodi:null,Pana:null};
+
+    return lines.map(line=>{
+        const isWinning=/(winning|विनींग|विनिंग|जिंकले)/i.test(line);
+        if(isWinning){
+            return '<span style="color:#16803c;font-weight:bold">'+escapeHtml(line)+'</span>';
+        }
+
+        // Date/time/customer/market header stays visible in blue.
+        if(/^\s*\[[^\]]+\]\s*.+$/.test(line)){
+            return '<span style="color:#1565c0;font-weight:600">'+escapeHtml(line)+'</span>';
+        }
+
+        const combinedSPDPCalc=/^\s*(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(?:sp[\s=₹:.,;\-–\/|+_*#@]*dp|dp[\s=₹:.,;\-–\/|+_*#@]*sp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)\s*$/i.exec(line);
+        if(combinedSPDPCalc){
+            const unit=Number(combinedSPDPCalc[2]);
+            const sp=unit*12, dp=unit*9;
+            return escapeHtml(line)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">(SP: '+unit+' × 12 = '+sp+' + DP: '+unit+' × 9 = '+dp+' = '+(sp+dp)+')</span>';
+        }
+
+        const combinedCalc=/^\s*(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(?:sp[\s=₹:.,;\-–\/|+_*#@]*dpt|dpt[\s=₹:.,;\-–\/|+_*#@]*sp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)\s*$/i.exec(line);
+        if(combinedCalc){
+            const unit=Number(combinedCalc[2]);
+            const sp=unit*12, dpt=unit*10;
+            return escapeHtml(line)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">(SP: '+unit+' × 12 = '+sp+' + DPT: '+unit+' × 10 = '+dpt+' = '+(sp+dpt)+')</span>';
+        }
+
+        const typedCalc=/^(\s*\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(dpt|sp|dp|tp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)\s*$/i.exec(line);
+        if(typedCalc){
+            const kind=typedCalc[2].toUpperCase();
+            const unit=Number(typedCalc[3]);
+            const panels={SP:12,DP:9,TP:1,DPT:10}[kind];
+            return escapeHtml(line)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">('+unit+' × '+panels+' = '+(unit*panels)+')</span>';
+        }
+
+
+        // Display multiple numbers with one shared ending amount.
+        const multiCalc=/^\s*[-,;|/]*(\d{1,3}(?:\s*[-,;|/]+\s*\d{1,3})+)\s*[-,;|/]*(?:=\s*|[,;|/]+\s*)(\d+)\s*₹?\s*$/i.exec(line);
+        if(multiCalc){
+            const nums=multiCalc[1].split(/[-,;|/]+/).map(v=>v.trim()).filter(Boolean);
+            const unit=Number(multiCalc[2]);
+            const total=nums.length*unit;
+            return escapeHtml(multiCalc[1]+' = '+multiCalc[2])+
+                ' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">('+nums.length+' × '+unit+' = '+total+')</span>';
+        }
+
+        // Keep headings and ordinary text black.
+        if(/[A-Za-z\u0900-\u097F]/.test(line) || !line.trim()){
+            return escapeHtml(line)||"&nbsp;";
+        }
+
+        // Standalone number: show previous amount of the same type.
+        if(/^\d{1,3}$/.test(line)){
+            const betKind=line.length===1?"Single":line.length===2?"Jodi":"Pana";
+            const inherited=lastAmounts[betKind];
+            if(inherited!==null){
+                return escapeHtml(line)+'<span data-pk-inherited="1" contenteditable="false" style="color:#d00000;font-weight:bold">='+escapeHtml(String(inherited))+'</span>';
+            }
+            return escapeHtml(line)||"&nbsp;";
+        }
+
+        const re=/(\d{1,3})(\s*[₹=.,;\-–\/|+_*#]+\s*)(\d*)/g;
+        let html="", last=0, m;
+        while((m=re.exec(line))!==null){
+            html+=escapeHtml(line.slice(last,m.index));
+            html+=escapeHtml(m[1]+m[2]);
+
+            let amount=m[3];
+            const betKind=m[1].length===1?"Single":m[1].length===2?"Jodi":"Pana";
+            if(amount){
+                const n=Number(amount);
+                if(Number.isFinite(n)&&n>0) lastAmounts[betKind]=n;
+            }else if(lastAmounts[betKind]!==null){
+                amount=String(lastAmounts[betKind]);
+                html+='<span style="color:#d00000;font-weight:bold">'+escapeHtml(amount)+'</span>';
+            }
+
+            if(m[3]){
+                html+='<span style="color:#d00000;font-weight:bold">'+escapeHtml(m[3])+'</span>';
+            }
+            last=re.lastIndex;
+        }
+        html+=escapeHtml(line.slice(last));
+        return html||"&nbsp;";
+    }).join("<br>");
+}
+
+function pkEditableTextWithLineBreaks(root){
+    let result = "";
+    function walk(node){
+        if(node.nodeType === 3){
+            result += node.nodeValue || "";
+            return;
+        }
+        if(node.nodeName === "BR"){
+            result += "\n";
+            return;
+        }
+        for(const child of node.childNodes) walk(child);
+        if(node !== root && /^(DIV|P)$/.test(node.nodeName)){
+            result += "\n";
+        }
+    }
+    walk(root);
+    return result.replace(/\r\n?/g,"\n").replace(/\n+$/,"");
+}
+
+function pkColorEditableMessage(el){
+    if(!el) return;
+    const clean=el.cloneNode(true);
+    clean.querySelectorAll('[data-pk-calc="1"],[data-pk-inherited="1"]').forEach(n=>n.remove());
+    const value=pkEditableTextWithLineBreaks(clean);
+    el.innerHTML=pkRenderEditableMessage(value);
+}
+
+var sdCurrentType='OPEN';
+let sdStagedMessages=[];
+var sdCurrentSession={messages:[],bets:[],bepar:0,winning:{}};
+var SD_OPEN_KEY='srideviDayOpenHishob';
+var SD_CLOSE_KEY='srideviDayCloseHishob';
+function sdDate(){return document.getElementById('marketDate').value||new Date().toISOString().slice(0,10);}
+function sdStorageKey(){return sdCurrentType==='OPEN'?SD_OPEN_KEY:SD_CLOSE_KEY;}
+function sdReadAll(){try{return JSON.parse(localStorage.getItem(sdStorageKey())||'{}')}catch(e){return {}}}
+function sdSaveAll(data){localStorage.setItem(sdStorageKey(),JSON.stringify(data));}
+function sdRawStorageKey(){
+ return sdCurrentType==='OPEN'?'srideviDayOpenRawText':'srideviDayCloseRawText';
+}
+function sdLoadSession(){
+ const all=sdReadAll(), item=all[sdDate()]||{messages:[],bets:[],bepar:0,winning:{}};
+ sdCurrentSession=item;
+ let rawAll={};
+ try{rawAll=JSON.parse(localStorage.getItem(sdRawStorageKey())||'{}')}catch(e){}
+ const box=document.getElementById('whatsappPasteBox');
+ box.value=typeof rawAll[sdDate()]==='string'?rawAll[sdDate()]:(item.messages||[]).join('\n');
+ const btn=document.getElementById('whatsappPasteButton');
+ btn.textContent=box.value.trim()?'CLEAR':'PASTE';
+}
+function sdSaveSession(){
+ const box=document.getElementById('whatsappPasteBox');
+ if(box){
+  let rawAll={};
+  try{rawAll=JSON.parse(localStorage.getItem(sdRawStorageKey())||'{}')}catch(e){}
+  rawAll[sdDate()]=box.value;
+  localStorage.setItem(sdRawStorageKey(),JSON.stringify(rawAll));
+ }
+ const all=sdReadAll(); all[sdDate()]=sdCurrentSession; sdSaveAll(all);
+}
+function sdBetTotal(bets){return (bets||[]).reduce((s,b)=>s+(Number(b.amount)||0),0);}
+function sdRenderCards(){
+ const w=sdCurrentSession.winning||{};
+ const cards=[
+  {name:'बेपार',number:(Number(sdCurrentSession.bepar)||0).toLocaleString('en-IN'),winning:null},
+  {name:'सिंगल विनिंग',number:w.singleBetTotal||0,winning:w.singleAmount||0},
+  ...(sdCurrentType==='OPEN'?[{name:'जोडी विनिंग',number:w.jodiBetTotal||0,winning:w.jodiAmount||0}]:[]),
+  {name:'SP विनिंग',number:w.spBetTotal||0,winning:w.spAmount||0},
+  {name:'DP विनिंग',number:w.dpBetTotal||0,winning:w.dpAmount||0},
+  {name:'TP विनिंग',number:w.tpBetTotal||0,winning:w.tpAmount||0}
+ ];
+ document.getElementById('betCardList').innerHTML=cards.map((c,i)=>`<div class="bet-card"><h3>${c.name}</h3><div class="red-line"></div><div class="bet-number">${c.number}</div>${i?`<div class="blue-line"></div><div class="bet-number">₹${Number(c.winning||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</div>`:''}</div>`).join('');
+}
+window.sdCheckMessages = function(){
+ try {
+  const raw=document.getElementById('whatsappPasteBox').value||'';
+  const messages=pkSplitWhatsAppMessages(raw);
+  if(!messages.length){alert('आधी WhatsApp मेसेज पेस्ट करा.');return;}
+  sdStagedMessages=messages.map(message=>({message,bets:pkParseEditableBets(message)}));
+  sdRenderReview();
+ } catch(e) {
+  alert('CHECK ERROR: '+e.message);
+ }
+}
+function sdReviewText(el){const clean=el.cloneNode(true);clean.querySelectorAll('[data-pk-calc="1"],[data-pk-inherited="1"]').forEach(n=>n.remove());return pkEditableTextWithLineBreaks(clean);}
+function sdUpdateReview(){
+ sdStagedMessages.forEach((x,i)=>{
+  const el=document.querySelector(`[data-sd-message="${i}"]`); if(!el)return;
+  x.message=sdReviewText(el); x.bets=pkParseEditableBets(x.message);
+  const total=document.getElementById('sdStageTotal'+i);if(total)total.textContent='₹'+sdBetTotal(x.bets).toLocaleString('en-IN');
+ });
+ const total=sdStagedMessages.reduce((s,x)=>s+sdBetTotal(x.bets),0);
+ const sum=document.getElementById('sdReviewTotal');if(sum)sum.textContent='₹'+total.toLocaleString('en-IN');
+}
+function sdRenderReview(){
+ let modal=document.getElementById('sdReviewModal');
+ if(!modal){
+  modal=document.createElement('div');modal.id='sdReviewModal';
+  modal.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100000;overflow:auto;padding:10px;box-sizing:border-box';
+  modal.innerHTML='<div style="background:#fff;color:#222;max-width:650px;margin:10px auto;padding:14px;border-radius:12px;max-height:95vh;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center"><b>📋 मेसेज तपासणी — '+sdCurrentType+'</b><button onclick="sdCloseReview()" style="padding:8px 13px">✕</button></div><div id="sdReviewContent" style="overflow:auto;flex:1"></div></div>';
+  document.body.appendChild(modal);
+ }
+ const box=document.getElementById('sdReviewContent');
+ box.innerHTML=sdStagedMessages.map((x,i)=>`<div style="margin-top:12px;padding:10px;border:1px solid #ddd;border-radius:9px"><b>मेसेज ${i+1}</b><div contenteditable="true" data-sd-message="${i}" oninput="sdUpdateReview()" onblur="sdColorReview(this)" style="margin-top:8px;min-height:75px;padding:10px;border:1px solid #bbb;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;outline:none">${pkRenderEditableMessage(x.message)}</div><div style="margin-top:8px;padding:8px;background:#f1f5f9;border-radius:6px">मेसेजची एकूण रक्कम: <b id="sdStageTotal${i}">₹${sdBetTotal(x.bets).toLocaleString('en-IN')}</b></div></div>`).join('')+
+ '<div style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:7px">पूर्ण बेपार: <b id="sdReviewTotal">₹0</b></div><div style="display:flex;gap:8px;margin-top:12px"><button onclick="sdShowWinningReview()" style="flex:1;padding:14px;background:#1769aa;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px">WINNING</button><button onclick="sdDoneReview()" style="flex:1;padding:14px;background:#168447;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px">DONE</button></div>';
+ modal.style.display='block';sdUpdateReview();
+}
+function sdColorReview(el){if(!el)return;const value=sdReviewText(el);el.innerHTML=pkRenderEditableMessage(value);}
+function sdCloseReview(){const m=document.getElementById('sdReviewModal');if(m)m.style.display='none';}
+function sdSaveReviewData(){
+ sdUpdateReview();
+ const allMessages=sdStagedMessages.map(x=>x.message);
+ const bets=sdStagedMessages.flatMap(x=>x.bets.map(b=>({...b})));
+ sdCurrentSession={...sdCurrentSession,messages:allMessages,bets,bepar:sdBetTotal(bets)};
+ sdSaveSession();
+ document.getElementById('whatsappPasteBox').value=allMessages.join('\n');
+ document.getElementById('whatsappPasteButton').textContent='CLEAR';
+}
+function sdDoneReview(){
+ sdSaveReviewData();
+ sdCloseReview();
+ sdRenderCards();
+}
+async function sdShowWinningReview(){
+ try{
+  sdSaveReviewData();
+  await sdCalculateWinning();
+
+  const result=await sdGetResult(sdDate());
+  const modalId='sdWinningReviewModal';
+  let modal=document.getElementById(modalId);
+  if(!modal){
+   modal=document.createElement('div');
+   modal.id=modalId;
+   modal.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100002;overflow:auto;padding:10px;box-sizing:border-box';
+   document.body.appendChild(modal);
+  }
+
+  const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const esc=v=>typeof pkWinEscape==='function'?pkWinEscape(v):String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const w=sdCurrentSession.winning||{};
+  const rows=[];
+  const parts=result?String(result.result).split('-').map(x=>x.trim()):[];
+  const panel=sdCurrentType==='OPEN'?parts[0]:(parts.length>=3?parts[2]:'');
+  const info=sdPanelInfo(panel);
+  const jodi=parts.length>=3?parts[1]:'';
+
+  if(info){
+   (sdCurrentSession.bets||[]).forEach((b,index)=>{
+    const number=String(b.bet==null?'':b.bet).trim();
+    const kind=String(b.kind||'').toUpperCase();
+    const unit=Number(b.unitAmount)||Number(b.amount)||0;
+    if(!number||unit<=0)return;
+    let won='';
+    if(kind==='SINGLE'){if(number===info.single)won='Single';}
+    else if(kind==='JODI'){if(jodi&&number===jodi)won='Jodi';}
+    else if(['SP','DP','TP','DPT'].includes(kind)){
+     if(number===info.single){
+      if(kind==='DPT'){if(info.kind==='DP'||info.kind==='TP')won=info.kind;}
+      else if(kind===info.kind)won=kind;
+     }
+    }else if(kind==='PANA'){if(number===info.panel)won=info.kind;}
+    else if(number.length===1&&number===info.single)won='Single';
+    else if(number.length===2&&jodi&&number===jodi)won='Jodi';
+    else if(number.length===3&&number===info.panel)won=info.kind;
+
+    if(!won)return;
+    const amount=sdPayout(won,unit);
+    if(amount<=0)return;
+    const message=sdStagedMessages.find(x=>x.bets.some(y=>y===b))?.message||'';
+    rows.push({number,kind:won,points:unit,amount,message,index:index+1});
+   });
+  }
+
+  let total=rows.reduce((sum,x)=>sum+x.amount,0);
+  let details='';
+  if(rows.length){
+   details=rows.map(x=>
+    '<div style="padding:10px;margin:8px 0;background:#e8f5e9;border-radius:8px;color:#222">'+
+    '<b>बेट नंबर: '+esc(x.number)+'</b><br>'+
+    'प्रकार: '+esc(x.kind)+' | पॉइंट्स: '+money(x.points)+
+    '<br><b style="color:#c00000">विनिंग: '+money(x.amount)+'</b>'+
+    (x.message?'<div style="margin-top:6px;font-size:12px;white-space:pre-wrap">'+esc(x.message)+'</div>':'')+
+    '</div>'
+   ).join('');
+  }else{
+   details='<p>या निकालानुसार जुळणारी विनिंग बेट मिळाली नाही.</p>';
+  }
+
+  modal.innerHTML='<div style="background:#f8fafc;color:#222;max-width:650px;margin:12px auto;padding:14px;border-radius:12px;max-height:94vh;overflow:auto">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 WINNING MESSAGES — '+sdCurrentType+'</b><button onclick="document.getElementById(\''+modalId+'\').style.display=\'none\'">✕</button></div>'+
+   '<div style="padding:10px;margin:10px 0;background:#e8f5e9;border-radius:8px"><b>एकूण विनिंग: '+money(total)+'</b></div>'+
+   '<div style="padding:8px;background:#eef5ff;border-radius:7px">निकाल: '+esc(result?result.result:'निकाल उपलब्ध नाही')+
+   '<br>जुळलेला नंबर: '+esc(info?info.single:'--')+'</div>'+
+   details+'</div>';
+  modal.style.display='block';
+ }catch(e){
+  alert('WINNING ERROR: '+e.message);
+ }
+}
+function sdPanelInfo(panel){
+ const value=String(panel||'').replace(/\D/g,'');if(value.length!==3)return null;
+ const digits=value.split('').map(Number),counts={};digits.forEach(n=>counts[n]=(counts[n]||0)+1);
+ const same=Object.values(counts).sort((a,b)=>b-a);
+ return {panel:value,single:String(digits.reduce((a,b)=>a+b,0)%10),kind:same[0]===3?'TP':same[0]===2?'DP':'SP'};
+}
+function sdPayout(kind,points){
+ const p=Number(points)||0;
+ const r=(typeof window.getSrideviDayRates==='function')
+  ? window.getSrideviDayRates()
+  : Object.assign({singlePercent:9,jodiPercent:9,panelSingle:1200},
+      JSON.parse(localStorage.getItem("srideviDayRates")||"{}"));
+ if(p<=0)return 0;
+ if(kind==='Single')return p%11===0?(p/11)*100:(Number(r.singlePercent)||0)*(p/10);
+ if(kind==='Jodi')return p%11===0?(p/11)*1000:(Number(r.jodiPercent)||0)*(p/10);
+ const rate={SP:Number(r.panelSingle)||0,DP:(Number(r.panelSingle)||0)*2,TP:(Number(r.panelSingle)||0)*3}[kind]||0;
+ return rate*(p/10);
+}
+async function sdGetResult(date){
+ const key=date+'|Sridevi Day';
+ try{const manual=typeof savedResults!=='undefined'?savedResults[key]:null;if(manual&&manual.manual&&manual.value)return {result:String(manual.value),status:'VERIFIED'};}catch(e){}
+ try{const res=await fetch('/market_results.json',{cache:'no-store'});if(!res.ok)return null;const data=await res.json();let item=null;if(String(data.updated_at||'').slice(0,10)===date)item=(data.markets||{})['Sridevi Day'];else item=((data.history||{})[date]||{})['Sridevi Day'];if(!item||!['VERIFIED','OPEN_VERIFIED'].includes(item.status)||!item.result||item.result==='NOT VERIFIED')return null;return item;}catch(e){console.log('Sridevi winning result error',e);return null;}
+}
+async function sdCalculateWinning(){
+ const date=sdDate(),type=sdCurrentType;
+ const result=await sdGetResult(date);
+ const w={singleNumber:'--',jodiNumber:'--',spNumber:'--',dpNumber:'--',tpNumber:'--',singleBets:[],jodiBets:[],spBets:[],dpBets:[],tpBets:[],singleBetTotal:0,jodiBetTotal:0,spBetTotal:0,dpBetTotal:0,tpBetTotal:0,singleAmount:0,jodiAmount:0,spAmount:0,dpAmount:0,tpAmount:0};
+ if(result&&(type==='OPEN'||result.status==='VERIFIED')){
+  const parts=String(result.result).split('-').map(x=>x.trim());
+  const panel=type==='OPEN'?parts[0]:(parts.length>=3?parts[2]:'');
+  const info=sdPanelInfo(panel),jodi=parts.length>=3?parts[1]:'';
+  if(info){
+   w.singleNumber=info.single;w.jodiNumber=jodi||'--';w.spNumber=info.single;w.dpNumber=info.single;w.tpNumber=info.single;
+   for(const b of (sdCurrentSession.bets||[])){
+    const n=String(b.bet==null?'':b.bet).trim(),kind=String(b.kind||'').toUpperCase(),unit=Number(b.unitAmount)||Number(b.amount)||0;if(!n||unit<=0)continue;
+    let won='';
+    if(kind==='SINGLE'){if(n===info.single)won='Single';}
+    else if(kind==='JODI'){if(jodi&&n===jodi)won='Jodi';}
+    else if(['SP','DP','TP','DPT'].includes(kind)){if(n===info.single){if(kind==='DPT'){if(info.kind==='DP'||info.kind==='TP')won=info.kind;}else if(kind===info.kind)won=kind;}}
+    else if(kind==='PANA'){if(n===info.panel)won=info.kind;}
+    else if(n.length===1&&n===info.single)won='Single';else if(n.length===2&&jodi&&n===jodi)won='Jodi';else if(n.length===3&&n===info.panel)won=info.kind;
+    if(won){
+     const amount=sdPayout(won,unit);
+     if(won==='Single'){w.singleAmount+=amount;w.singleBets.push(n);w.singleBetTotal+=unit;}
+     else if(won==='Jodi'){w.jodiAmount+=amount;w.jodiBets.push(n);w.jodiBetTotal+=unit;}
+     else if(won==='SP'){w.spAmount+=amount;w.spBets.push(n);w.spBetTotal+=unit;}
+     else if(won==='DP'){w.dpAmount+=amount;w.dpBets.push(n);w.dpBetTotal+=unit;}
+     else if(won==='TP'){w.tpAmount+=amount;w.tpBets.push(n);w.tpBetTotal+=unit;}
+    }
+   }
+  }
+ }
+ sdCurrentSession.winning=w;sdSaveSession();sdRenderCards();
+}
+
+
+async function pasteSrideviWhatsAppText(){
+ const box=document.getElementById("whatsappPasteBox");
+ const btn=document.getElementById("whatsappPasteButton");
+
+ if(btn.textContent.trim()==="CLEAR"){
+   box.value="";
+   btn.textContent="PASTE";
+   return;
+ }
+
+ try{
+   const copied=await navigator.clipboard.readText();
+   if(!copied.trim()){
+     alert("क्लिपबोर्डमध्ये मजकूर नाही.");
+     return;
+   }
+   box.value += (box.value ? "\\n" : "") + copied;
+   btn.textContent="CLEAR";
+ }catch(e){
+   alert("क्लिपबोर्डची परवानगी मिळाली नाही. पुन्हा प्रयत्न करा.");
+ }
+}
+</script>
+
+
+<div id="srideviRateModal" class="rate-modal">
+ <div class="rate-box">
+  <button onclick="closeSrideviRateSettings()" style="float:right;background:#687982;color:white;border:0;border-radius:8px;padding:8px 13px;font-size:22px">×</button>
+  <h3>💰 RATE SETTING</h3>
+
+  <div style="border:1px solid #ddd;border-radius:10px;padding:12px;margin-bottom:12px">
+   <h3 style="text-align:left">🔒 FIXED RATES</h3>
+   <div style="padding:10px 0;border-bottom:1px solid #ddd">सिंगल 11 पॉइंट = ₹100</div>
+   <div style="padding:10px 0">जोडी 11 पॉइंट = ₹1,000</div>
+  </div>
+
+  <div style="border:1px solid #ddd;border-radius:10px;padding:12px">
+   <h3 style="text-align:left">✏️ CHANGEABLE RATES (10 POINTS)</h3>
+
+   <label>SINGLE (%)</label>
+   <select id="srideviRateSingle" onchange="updateSrideviRatePreview()" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px;font-size:17px"></select>
+   <div id="srideviSinglePreview" style="color:red;font-weight:bold;margin:5px 0 12px"></div>
+
+   <label>JODI (%)</label>
+   <select id="srideviRateJodi" onchange="updateSrideviRatePreview()" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px;font-size:17px"></select>
+   <div id="srideviJodiPreview" style="color:red;font-weight:bold;margin:5px 0 12px"></div>
+
+   <label>Single Panel (₹)</label>
+   <input id="srideviRatePanel" type="number" min="0" oninput="updateSrideviRatePreview()">
+
+   <label>Double Panel (×2)</label>
+   <input id="srideviRateDouble" type="text" readonly>
+
+   <label>Triple Panel (×3)</label>
+   <input id="srideviRateTriple" type="text" readonly>
+  </div>
+
+  <button onclick="saveSrideviDayRates()" style="width:100%;margin-top:16px;padding:15px;background:#168447;color:white;border:0;border-radius:10px;font-size:17px;font-weight:bold">SAVE RATES</button>
+ </div>
+</div>
+
+<script>
+const srideviRateDefaults = {
+ singlePercent:9,
+ jodiPercent:9,
+ panelSingle:1200
+};
+
+function getSrideviDayRates(){
+ try{
+  return Object.assign({},srideviRateDefaults,
+   JSON.parse(localStorage.getItem("srideviDayRates")||"{}"));
+ }catch(e){
+  return {...srideviRateDefaults};
+ }
+}
+
+function toggleSrideviMenu(){
+ const menu=document.getElementById("srideviMenu");
+ menu.style.display=menu.style.display==="block"?"none":"block";
+}
+
+function openSrideviRateSettings(){
+ document.getElementById("srideviMenu").style.display="none";
+ const r=getSrideviDayRates();
+
+ ["srideviRateSingle","srideviRateJodi"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.innerHTML="";
+  for(let n=900;n<=2000;n+=25){
+   const percent=(n/100).toFixed(2);
+   const option=document.createElement("option");
+   option.value=percent;
+   option.textContent=percent;
+   el.appendChild(option);
+  }
+ });
+
+ document.getElementById("srideviRateSingle").value=r.singlePercent;
+ document.getElementById("srideviRateJodi").value=r.jodiPercent;
+ document.getElementById("srideviRatePanel").value=r.panelSingle;
+ updateSrideviRatePreview();
+ document.getElementById("srideviRateModal").style.display="flex";
+}
+
+function updateSrideviRatePreview(){
+ const single=Number(document.getElementById("srideviRateSingle").value)||0;
+ const jodi=Number(document.getElementById("srideviRateJodi").value)||0;
+ const panel=Number(document.getElementById("srideviRatePanel").value)||0;
+
+ document.getElementById("srideviSinglePreview").textContent="10 पॉइंट = ₹"+(single*10);
+ document.getElementById("srideviJodiPreview").textContent="10 पॉइंट = ₹"+(jodi*100);
+ document.getElementById("srideviRateDouble").value="₹"+(panel*2).toLocaleString("en-IN");
+ document.getElementById("srideviRateTriple").value="₹"+(panel*3).toLocaleString("en-IN");
+}
+
+function closeSrideviRateSettings(){
+ document.getElementById("srideviRateModal").style.display="none";
+}
+
+function saveSrideviDayRates(){
+ const rates={
+  singlePercent:Number(document.getElementById("srideviRateSingle").value),
+  jodiPercent:Number(document.getElementById("srideviRateJodi").value),
+  panelSingle:Number(document.getElementById("srideviRatePanel").value)
+ };
+
+ if(!Number.isFinite(rates.panelSingle)||rates.panelSingle<0){
+  alert("योग्य Panel Rate टाका.");
+  return;
+ }
+
+ rates.panelDouble=rates.panelSingle*2;
+ rates.panelTriple=rates.panelSingle*3;
+
+ localStorage.setItem("srideviDayRates",JSON.stringify(rates));
+ closeSrideviRateSettings();
+ alert("रेट सेव्ह झाले.");
+}
+
+
+function sdUpdateSaveButton(){
+ const btn=document.getElementById("sdTotalClearButton");
+ if(!btn)return;
+ let states={};
+ try{states=JSON.parse(localStorage.getItem("srideviDaySaveStates")||"{}")}catch(e){}
+ btn.textContent=states[sdCurrentType+"|"+sdDate()]?"TOTEL C":"SAVE";
+}
+
+async function sdClearTotal(){
+ const type=sdCurrentType,date=sdDate(),stateKey=type+"|"+date;
+ let states={};
+ try{states=JSON.parse(localStorage.getItem("srideviDaySaveStates")||"{}")}catch(e){}
+
+ if(!states[stateKey]){
+  const messages=(sdCurrentSession.messages||[]).map(x=>String(x||""));
+  if(!messages.length){alert("सेव्ह करण्यासाठी आधी CHECK करून DONE करा.");return;}
+  let files=[];
+  try{files=JSON.parse(localStorage.getItem("srideviDayPdfFiles")||"[]")}catch(e){}
+  if(!Array.isArray(files))files=[];
+  const seq=files.filter(x=>x.date===date&&x.type===type).length+1;
+  let result=null;
+  try{if(typeof sdGetResult==="function")result=await sdGetResult(date)}catch(e){}
+  files.push({
+   id:date+"_"+type+"_"+String(seq).padStart(2,"0"),
+   date,type,seq,messages,
+   messageBets:messages.map(msg=>pkParseEditableBets(msg).map(x=>({...x}))),
+   bets:(sdCurrentSession.bets||[]).map(x=>({...x})),
+   bepar:Number(sdCurrentSession.bepar)||0,
+   winning:sdCurrentSession.winning||{},
+   result:result&&result.result?String(result.result):"",
+   createdAt:new Date().toISOString()
+  });
+  localStorage.setItem("srideviDayPdfFiles",JSON.stringify(files));
+  states[stateKey]=true;
+  localStorage.setItem("srideviDaySaveStates",JSON.stringify(states));
+  sdUpdateSaveButton();
+  alert("हिशोब सेव्ह झाला. आता TOTEL C दाबा.");
+  return;
+ }
+
+ if(!confirm(type+" चा "+date+" रोजीचा पूर्ण हिशोब व मेसेज क्लिअर करायचा आहे का?"))return;
+ const key=type==="OPEN"?"srideviDayOpenHishob":"srideviDayCloseHishob";
+ const rawKey=type==="OPEN"?"srideviDayOpenRawText":"srideviDayCloseRawText";
+ let all={};try{all=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+ delete all[date];localStorage.setItem(key,JSON.stringify(all));
+ let rawAll={};try{rawAll=JSON.parse(localStorage.getItem(rawKey)||"{}")}catch(e){}
+ delete rawAll[date];localStorage.setItem(rawKey,JSON.stringify(rawAll));
+ sdCurrentSession={messages:[],bets:[],bepar:0,winning:{}};
+ sdStagedMessages=[];
+ const box=document.getElementById("whatsappPasteBox");if(box)box.value="";
+ const pasteBtn=document.getElementById("whatsappPasteButton");if(pasteBtn)pasteBtn.textContent="PASTE";
+ delete states[stateKey];localStorage.setItem("srideviDaySaveStates",JSON.stringify(states));
+ if(typeof sdCloseReview==="function")sdCloseReview();
+ if(typeof sdRenderCards==="function")sdRenderCards();
+ sdUpdateSaveButton();
+ alert(type+" चा पूर्ण हिशोब क्लिअर झाला.");
+}
+
+
+(function(){
+const STORE='srideviDayPdfFiles';
+
+function pdfRead(){
+ try{return JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){return []}
+}
+function pdfWrite(a){localStorage.setItem(STORE,JSON.stringify(a))}
+function pdfEsc(v){
+ return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function pdfDate(){
+ return typeof sdDate==='function'?sdDate():new Date().toISOString().slice(0,10);
+}
+function pdfType(){return String(sdCurrentType||'OPEN').toUpperCase()==='CLOSE'?'CLOSE':'OPEN'}
+
+function pdfEnsureModal(){
+ let m=document.getElementById('sdPdfFilesModal');
+ if(!m){
+  m=document.createElement('div');m.id='sdPdfFilesModal';
+  m.style.cssText='display:none;position:fixed;inset:0;background:#000b;z-index:100010;overflow:auto;padding:12px;box-sizing:border-box';
+  document.body.appendChild(m);
+ }
+ return m;
+}
+function pdfSaveCurrent(){
+ const messages=(sdCurrentSession.messages||[]).map(x=>String(x||''));
+ const bets=(sdCurrentSession.bets||[]).map(x=>({...x}));
+ if(!messages.length){alert('सेव्ह करण्यासाठी मेसेज उपलब्ध नाहीत.');return false;}
+ const all=pdfRead(),date=pdfDate(),type=pdfType();
+ const seq=all.filter(x=>x.date===date&&x.type===type).length+1;
+ const record={
+  id:date+'_'+type+'_'+String(seq).padStart(2,'0'),
+  date,type,seq,
+  messages,
+  messageBets:messages.map(msg=>pkParseEditableBets(msg).map(x=>({...x}))),
+  bets,
+  bepar:Number(sdCurrentSession.bepar)||0,
+  winning:sdCurrentSession.winning||{},
+  result:'',
+  createdAt:new Date().toISOString()
+ };
+ all.push(record);pdfWrite(all);
+ return true;
+}
+async function pdfLibrary(){
+ if(window.html2pdf)return true;
+ return new Promise(resolve=>{
+  const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  sc.onload=()=>resolve(true);sc.onerror=()=>resolve(false);
+  document.head.appendChild(sc);
+ });
+}
+function pdfWinningLine(line,record,messageBets){
+ const bets=messageBets||[];
+ const found=bets.find(x=>{
+  const n=String(x.bet==null?'':x.bet).trim();
+  return n && line.trim().startsWith(n) &&
+   (line.includes('₹')||line.includes('=')||line.includes(':'));
+ });
+ if(!found)return pdfEsc(line);
+
+ const kind=String(found.kind||'').toUpperCase();
+ const number=String(found.bet==null?'':found.bet).trim();
+ const w=record.winning||{};
+ const has=(key)=>(w[key]||[]).some(x=>String(x).trim()===number);
+
+ let won=false;
+ if(kind==='SINGLE')won=has('singleBets');
+ else if(kind==='JODI')won=has('jodiBets');
+ else if(kind==='SP')won=has('spBets');
+ else if(kind==='DP')won=has('dpBets');
+ else if(kind==='TP')won=has('tpBets');
+ else if(kind==='DPT')won=has('dpBets')||has('tpBets');
+
+ if(!won)return pdfEsc(line);
+
+ const colors={
+  SINGLE:'#bfdbfe',JODI:'#fbcfe8',SP:'#bbf7d0',
+  DP:'#fef08a',TP:'#e9d5ff',DPT:'#fef08a'
+ };
+ const color=colors[kind];
+ if(!color)return pdfEsc(line);
+ return '<span style="background:'+color+';font-weight:bold;padding:2px">'+pdfEsc(line)+'</span>';
+}
+
+function pdfWinningSummary(record){
+ const w=record.winning||{};
+ const bets=record.bets||[];
+
+ function betTotal(key){
+  if(w[key]!==undefined && w[key]!==null && Number.isFinite(Number(w[key])))return Number(w[key]);
+  const list=w[key.replace('BetTotal','Bets')]||[];
+  return bets.reduce((sum,b)=>{
+   return list.includes(String(b.bet==null?'':b.bet).trim())
+    ?sum+(Number(b.unitAmount)||Number(b.amount)||0):sum;
+  },0);
+ }
+
+ const items=[
+  ['सिंगल','singleBetTotal','singleAmount'],
+  ['जोडी','jodiBetTotal','jodiAmount'],
+  ['SP','spBetTotal','spAmount'],
+  ['DP','dpBetTotal','dpAmount'],
+  ['TP','tpBetTotal','tpAmount']
+ ];
+
+ const parts=[];
+ let total=0;
+
+ items.forEach(([name,bk,wk])=>{
+  const amount=Number(w[wk])||0;
+  if(amount>0){
+   parts.push(name+' - '+Number(betTotal(bk)||0).toLocaleString('en-IN')+'/'+amount.toLocaleString('en-IN'));
+   total+=amount;
+  }
+ });
+
+ return parts.join(' | ')+' | टोटल विनिंग - ₹'+total.toLocaleString('en-IN');
+}
+function pdfHtml(record){
+ let body='';
+ (record.messages||[]).forEach((msg,index)=>{
+  let clean=String(msg||'').replace(/\r/g,'').split('\n');
+  clean=clean.filter(line=>! /^\s*\[\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,\s*\d{1,2}:\d{2}\s*(?:am|pm)\]/i.test(line));
+
+  let messageBets=(record.messageBets||[])[index];
+  if(!Array.isArray(messageBets)){
+   try{messageBets=pkParseEditableBets(msg)}catch(e){messageBets=[];}
+  }
+  const messageTotal=(messageBets||[]).reduce((sum,b)=>sum+(Number(b.amount)||0),0);
+
+  body+='<section style="margin:12px 0;padding:10px;border:1px solid #aaa;border-radius:8px;page-break-inside:avoid">';
+  body+='<h3 style="font-size:14px;color:#174a80">'+pdfEsc('SRIDEVI DAY '+record.type+' | MESSAGE '+String(index+1).padStart(2,'0'))+'</h3>';
+  body+='<div style="white-space:pre-wrap;line-height:1.8;font-size:13px">';
+  body+=clean.map(line=>pdfWinningLine(line,record,messageBets)).join('<br>');
+  body+='</div>';
+  body+='<p style="margin-top:10px;padding:8px;background:#f1f5f9;border-radius:6px;font-weight:bold">या मेसेजचा टोटल: ₹'+messageTotal.toLocaleString('en-IN')+'</p>';
+  body+='</section>';
+ });
+ return '<div id="sdPdfDocument" style="font-family:Noto Sans Devanagari,sans-serif;color:#111;background:white;padding:18px;width:700px;box-sizing:border-box">'+
+ '<h2 style="text-align:center">SRIDEVI DAY '+pdfEsc(record.type)+'</h2>'+
+ '<p style="text-align:center">दिनांक: '+pdfEsc(record.date)+'</p>'+
+ '<p>पूर्ण बेपार: ₹'+pdfEsc(record.bepar)+' | '+pdfEsc(pdfWinningSummary(record))+'</p>'+body+'</div>';
+}
+async function pdfMake(record,share){
+ const ok=await pdfLibrary();
+ if(!ok){alert('PDF लायब्ररी लोड झाली नाही. इंटरनेट तपासा.');return;}
+ let holder=document.createElement('div');
+ holder.innerHTML=pdfHtml(record);
+ holder.style.cssText='position:fixed;left:-10000px;top:0;background:white;z-index:-1';
+ document.body.appendChild(holder);
+ try{
+  const element=holder.firstElementChild;
+  const blob=await html2pdf().set({
+   margin:8,filename:record.id+'.pdf',
+   image:{type:'jpeg',quality:0.98},
+   html2canvas:{scale:2,useCORS:true},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(element).outputPdf('blob');
+  const file=new File([blob],record.id+'.pdf',{type:'application/pdf'});
+  if(share){
+   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:record.id,text:'Sridevi Day Hishob'});
+   }else{
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=record.id+'.pdf';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    alert('या मोबाईलमध्ये PDF डाउनलोड झाली. ती WhatsApp मधून पाठवा.');
+   }
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.target='_blank';a.rel='noopener';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+ }catch(e){alert('PDF तयार करताना अडचण: '+e.message);}
+ finally{holder.remove();}
+}
+window.sdOpenPdfFiles=function(){
+ const m=pdfEnsureModal(),all=pdfRead();
+ const date=pdfDate(),type=pdfType();
+ const has=(sdCurrentSession.messages||[]).length>0;
+ let html='<div style="max-width:600px;margin:15px auto;background:white;color:#222;padding:15px;border-radius:12px">';
+ html+='<h2 style="text-align:center">SRIDEVI DAY PDF FILES</h2>';
+ html+='<p style="text-align:center;font-weight:bold">'+pdfEsc(type)+' FILES</p>';
+ html+='<button onclick="sdPdfSaveCurrent()" style="width:100%;padding:12px;background:#168447;color:white;border:0;border-radius:8px;font-weight:bold;margin-bottom:12px">SAVE CURRENT HISHOB</button>';
+ if(!has)html+='<p style="text-align:center">सध्याचा हिशोब उपलब्ध नाही.</p>';
+ const filtered=all.filter(x=>x.type===type).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+ if(!filtered.length)html+='<p style="text-align:center">अजून PDF फाईल सेव्ह नाही.</p>';
+ let last='';
+ filtered.forEach(r=>{
+  if(last!==r.date){last=r.date;html+='<h3 style="background:#e5e7eb;padding:8px">'+pdfEsc(r.date)+'</h3>';}
+  html+='<div style="border:1px solid #ccc;padding:10px;border-radius:8px;margin:8px 0">';
+  html+='<b>'+pdfEsc(r.id)+'</b><p>मेसेज: '+r.messages.length+'</p>';
+  html+='<button onclick="sdPdfView(\''+pdfEsc(r.id)+'\')" style="padding:9px;background:#174a80;color:white;border:0;border-radius:6px">VIEW PDF</button> ';
+  html+='<button onclick="sdPdfCopy(\''+pdfEsc(r.id)+'\')" style="padding:9px;background:#168447;color:white;border:0;border-radius:6px">COPY MESSAGE</button> ';
+  html+='<button onclick="sdPdfShare(\''+pdfEsc(r.id)+'\')" style="padding:9px;background:#7c3aed;color:white;border:0;border-radius:6px">SHARE PDF</button> ';
+  html+='<button onclick="sdPdfDelete(\''+pdfEsc(r.id)+'\')" style="padding:9px;background:#dc2626;color:white;border:0;border-radius:6px;font-weight:bold">DELETE</button>';
+  html+='</div>';
+ });
+ html+='<button onclick="document.getElementById(\'sdPdfFilesModal\').style.display=\'none\'" style="width:100%;padding:12px;background:#555;color:white;border:0;border-radius:8px;margin-top:12px">CLOSE</button></div>';
+ m.innerHTML=html;m.style.display='block';
+};
+window.sdPdfSaveCurrent=function(){
+ if(pdfSaveCurrent())sdOpenPdfFiles();
+};
+window.sdPdfDelete=function(id){
+ if(!confirm('ही PDF फाईल कायमची डिलीट करायची आहे का?'))return;
+ const all=pdfRead();
+ const index=all.findIndex(x=>x.id===id);
+ if(index<0){alert('फाईल सापडली नाही.');return;}
+ all.splice(index,1);
+ pdfWrite(all);
+ alert('निवडलेली PDF फाईल डिलीट झाली.');
+ sdOpenPdfFiles();
+};
+window.sdPdfView=function(id){
+ const r=pdfRead().find(x=>x.id===id);if(r)pdfMake(r,false);
+};
+window.sdPdfShare=function(id){
+ const r=pdfRead().find(x=>x.id===id);if(r)pdfMake(r,true);
+};
+window.sdPdfCopy=function(id){
+ const r=pdfRead().find(x=>x.id===id);if(!r)return;
+ const text=(r.messages||[]).map(x=>String(x||'').replace(/^\s*\[\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,\s*\d{1,2}:\d{2}\s*(?:am|pm)\]\s*[^:\n]+:\s*/i,'')).join('\n\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(()=>alert('सर्व मेसेज कॉपी झाले.')).catch(()=>pdfCopyFallback(text));
+ }else pdfCopyFallback(text);
+};
+function pdfCopyFallback(text){
+ const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();
+ try{document.execCommand('copy');alert('सर्व मेसेज कॉपी झाले.')}catch(e){alert('कॉपी करता आले नाही.')}
+ t.remove();
+}
+})();
+
+</script>
+
+
+</body>
+</html>
