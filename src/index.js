@@ -220,7 +220,7 @@ async function updateResults(env) {
   const results = {};
 
   for (const name of MARKETS) {
-    const old = todayHistory[name] || oldMarkets[name] || {};
+    const old = todayHistory[name] || {};
     const newResult = parsedResults[name];
 
     let result = "NOT VERIFIED";
@@ -231,8 +231,12 @@ async function updateResults(env) {
       status = newResult.status;
     }
 
-    // आधीचा VERIFIED पूर्ण निकाल सुरक्षित ठेवा.
-    if (
+    // नवीन पूर्ण निकाल मिळाल्यास तोच वापरा.
+    // अन्यथा आजचाच जुना VERIFIED निकाल सुरक्षित ठेवा.
+    if (newResult && newResult.status === "VERIFIED") {
+      result = newResult.result;
+      status = "VERIFIED";
+    } else if (
       old.status === "VERIFIED" &&
       old.result &&
       old.result !== "NOT VERIFIED"
@@ -246,13 +250,6 @@ async function updateResults(env) {
     ) {
       result = old.result;
       status = "OPEN_VERIFIED";
-    } else if (
-      status === "OPEN_VERIFIED" &&
-      old.status === "VERIFIED" &&
-      old.result
-    ) {
-      result = old.result;
-      status = "VERIFIED";
     }
 
     const fixed = FIXED_TIMES[name];
