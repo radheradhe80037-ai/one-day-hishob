@@ -469,7 +469,7 @@ showDate(dateInput.value);
 
 async function getStoredMarketResult(date,market){
  try{
-  const response=await fetch("/market_results.json",{cache:"no-store"});
+  const response=await fetch("/api/market-results",{cache:"no-store"});
   if(!response.ok)return "";
   const data=await response.json();
 
@@ -646,7 +646,7 @@ function pkWinPayout(kind,points){
 async function pkCalculateWinning(date,sourceTransactions){
  const resultData={markets:{},history:{},updated_at:""};
  try{
-  const response=await fetch("/market_results.json",{cache:"no-store"});
+  const response=await fetch("/api/market-results",{cache:"no-store"});
   if(response.ok){
    const data=await response.json();
    resultData.markets=data.markets||{};
@@ -1639,7 +1639,7 @@ async function sdGetResult(date){
  }catch(e){}
 
  try{
-  const res = await fetch('/market_results.json',{cache:'no-store'});
+  const res = await fetch('/api/market-results',{cache:'no-store'});
   if(!res.ok)return null;
 
   const data = await res.json();
