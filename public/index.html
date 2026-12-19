@@ -529,6 +529,9 @@ input[type="submit"] {
 <header>
  <h1>👑 ♠ CUSTOMER BEPAR HISHOB ♠ 👑</h1>
  <div class="date" id="todayText"></div>
+ <button class="green" onclick="toggleResultDate()">📅 तारीख बदला</button>
+ <input type="date" id="resultDatePicker" style="display:none;margin:10px auto;padding:10px;font-size:16px"
+ onchange="changeResultDate()">
 </header>
 
 <div class="stats">
@@ -677,6 +680,24 @@ let results={};
 let selectedCustomer=-1;
 let sentToday=0;
 const today=()=>new Date().toISOString().slice(0,10);
+let selectedResultDate=today();
+
+function toggleResultDate(){
+ const picker=document.getElementById("resultDatePicker");
+ picker.style.display=picker.style.display==="none"?"block":"none";
+ picker.value=selectedResultDate;
+}
+
+function changeResultDate(){
+ const picker=document.getElementById("resultDatePicker");
+ if(!picker.value)return;
+ selectedResultDate=picker.value;
+ document.getElementById("todayText").textContent=
+ new Date(selectedResultDate+"T12:00:00").toLocaleDateString("en-IN",
+ {weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+ picker.style.display="none";
+ loadResults();
+}
 const money=n=>"₹"+(Number(n)||0).toLocaleString("en-IN");
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("todayText").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
@@ -934,7 +955,7 @@ function renderMarkets(){
 async function loadResults(){
   renderMarkets();
 
-  const date = today();
+  const date = selectedResultDate;
   const cells = [];
 
   for(let i = 0; i < markets.length; i++){
