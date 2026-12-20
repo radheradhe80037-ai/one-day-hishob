@@ -529,13 +529,42 @@ export default {
         );
       }
 
+      if (!MARKETS.includes(market) || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) {
+        return corsJson({ result: "NOT VERIFIED", status: "NOT VERIFIED" });
+      }
+
+      if (isMarketClosedOnDate(date, market)) {
+        return corsJson({
+          result: "CLOSED",
+          status: "CLOSED",
+          result_date: date
+        });
+      }
+
       const item =
         (data.updated_at?.slice(0, 10) === date
           ? data.markets?.[market]
           : null) ||
         data.history?.[date]?.[market];
 
-      return corsJson(item || { error: "Result not found" });
+      const shortDate = date.slice(5, 7) + "-" + date.slice(8, 10);
+      const validDate = item &&
+        (item.result_date === date || item.result_date === shortDate);
+      const validStatus = item &&
+        ["VERIFIED", "OPEN_VERIFIED"].includes(item.status);
+      const result = String(item?.result || "").trim();
+      const validResult = result &&
+        !["NOT VERIFIED", "—", "-"].includes(result.toUpperCase());
+
+      if (!validDate || !validStatus || !validResult) {
+        return corsJson({
+          result: "NOT VERIFIED",
+          status: "NOT VERIFIED",
+          result_date: date
+        });
+      }
+
+      return corsJson(item);
     }
 
     return env.ASSETS.fetch(request);

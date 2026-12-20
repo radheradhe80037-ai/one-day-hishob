@@ -933,66 +933,37 @@ function renderMarkets(){
 }
 async function loadResults(){
   renderMarkets();
-
-  const date = today();
-  const cells = [];
-
-  for(let i = 0; i < markets.length; i++){
-    const cell = document.getElementById("res" + i);
-    if(cell) cell.textContent = "Loading...";
+  const date=today();
+  const cells=[];
+  for(let i=0;i<markets.length;i++){
+    const cell=document.getElementById("res"+i);
+    if(cell)cell.textContent="Loading...";
     cells.push(cell);
   }
-
-  try{
-    const response = await fetch("/market_results.json?_=" + Date.now(), {
-      cache: "no-store"
-    });
-
-    if(!response.ok){
-      throw new Error("HTTP " + response.status);
-    }
-
-    const data = await response.json();
-    let dayData = {};
-
-    if(data.updated_at && data.updated_at.slice(0, 10) === date){
-      dayData = data.markets || {};
-    }else{
-      dayData = (data.history && data.history[date]) || {};
-    }
-
-    for(let i = 0; i < markets.length; i++){
-      const market = markets[i];
-      const cell = cells[i];
-      const item = dayData[market] || {};
-
-      const result = String(item.result || "").trim();
-      const normalized = result.toUpperCase();
-
-      if(
-        result &&
-        normalized !== "NOT VERIFIED" &&
-        normalized !== "—" &&
-        normalized !== "-"
-      ){
-        results[market] = result;
+  for(let i=0;i<markets.length;i++){
+    const market=markets[i],cell=cells[i];
+    try{
+      const response=await fetch("/api/live-result?market="+encodeURIComponent(market)+"&date="+date,{cache:"no-store"});
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const item=await response.json();
+      const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
+      const validDate=item.result_date===date||item.result_date===shortDate;
+      const validStatus=["VERIFIED","OPEN_VERIFIED"].includes(item.status);
+      const result=String(item.result||"").trim();
+      if(item.status==="CLOSED"&&validDate){
+        results[market]="CLOSED";
+      }else if(validDate&&validStatus&&result&&!["NOT VERIFIED","—","-"].includes(result.toUpperCase())){
+        results[market]=result;
       }else{
-        results[market] = "—";
+        results[market]="—";
       }
-
-      if(cell) cell.textContent = results[market];
+    }catch(error){
+      console.error("Result loading error:",market,error);
+      results[market]="—";
     }
-
-    console.log("Profit King results loaded:", date, results);
-
-  }catch(error){
-    console.error("Result loading error:", error);
-
-    for(let i = 0; i < markets.length; i++){
-      results[markets[i]] = "—";
-      if(cells[i]) cells[i].textContent = "—";
-    }
+    if(cell)cell.textContent=results[market];
   }
+  console.log("Profit King validated results loaded:",date,results);
 }
 let resultSendQueue=[];
 let resultSendIndex=0;

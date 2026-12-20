@@ -1031,16 +1031,26 @@ async function loadResults(){
   const m=markets[i],cell=document.getElementById("res"+i);
   cell.textContent="...";
   try{
-   const r=await fetch("/api/live-result?market="+encodeURIComponent(m)+"&date="+date);
+   const r=await fetch("/api/live-result?market="+encodeURIComponent(m)+"&date="+date,{cache:"no-store"});
    const data=await r.json();
-   results[m]=data.result||"—";
+   const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
+   const validDate=data.result_date===date||data.result_date===shortDate;
+   const validStatus=["VERIFIED","OPEN_VERIFIED"].includes(data.status);
+   const result=String(data.result||"").trim();
+   if(data.status==="CLOSED"&&validDate){
+    results[m]="CLOSED";
+   }else if(validDate&&validStatus&&result&&!["NOT VERIFIED","—","-"].includes(result.toUpperCase())){
+    results[m]=result;
+   }else{
+    results[m]="—";
+   }
   }catch(e){results[m]="—";}
   cell.textContent=results[m];
  }
 }
 function openSend(i){
  const market=markets[i],result=results[market];
- if(!result||result==="—"||result==="..."){alert("या मार्केटचा रिजल्ट उपलब्ध नाही.");return;}
+ if(!result||result==="—"||result==="..."||result==="CLOSED"){alert("या मार्केटचा पडताळलेला रिजल्ट उपलब्ध नाही.");return;}
  if(!customers.length){alert("आधी ग्राहक नोंदणी करा.");return;}
  const msg=`🎭 *PROFIT KING* 🎭\n\n*${market.toUpperCase()}*\n\n*${result}*\n\n⊶───●⊱◈◈◈⊰●───⊶\n<●> ☺️ ☺️ ☺️ ☺️ <●>\n⊶───●⊱◈◈◈⊰●───⊶`;
  sendTitle.textContent=market+" — "+result;
