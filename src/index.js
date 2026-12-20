@@ -1,3 +1,19 @@
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400"
+};
+
+function corsJson(data, init = {}) {
+  const headers = new Headers(init.headers || {});
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+  return Response.json(data, { ...init, headers });
+}
+
 const RESULT_URL = "https://sattamatkaopen.com/";
 const TIME_URL = "https://mama567.com/satta-matka-live-result";
 
@@ -259,8 +275,16 @@ async function updateResults(env) {
     const validNewResult = !marketClosed && newResult &&
       newResult.result_date === todayResultDate;
 
-    // निकालाची तारीख आजच्या तारखेशी जुळल्यावरच स्वीकारा.
-    if (validNewResult) {
+    // WhatsApp ने दुरुस्त केलेला निकाल Live Result पेक्षा सुरक्षित ठेवा.
+    const whatsappCorrected = !marketClosed &&
+      old.source === "WHATSAPP_CORRECTION" &&
+      old.result_date === todayResultDate &&
+      old.result && old.result !== "NOT VERIFIED";
+
+    if (whatsappCorrected) {
+      result = old.result;
+      status = old.status;
+    } else if (validNewResult) {
       result = newResult.result;
       status = newResult.status;
     }
@@ -287,6 +311,7 @@ async function updateResults(env) {
       market: name,
       result,
       status,
+      source: whatsappCorrected ? "WHATSAPP_CORRECTION" : (old.source || ""),
       result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
       open_time: openTime,
       close_time: closeTime,
@@ -303,6 +328,7 @@ async function updateResults(env) {
       open_time: openTime,
       close_time: closeTime,
       status,
+      source: whatsappCorrected ? "WHATSAPP_CORRECTION" : (old.source || ""),
       result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
       updated_at: stamp
     };
@@ -367,6 +393,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
+      return new Response(null, {
+        status: 204,
+        headers: CORS_HEADERS
+      });
+    }
+
+
+
     if (url.pathname === "/") {
       return env.ASSETS.fetch(
         new Request(new URL("/index.html", url.origin))
@@ -380,12 +415,106 @@ export default {
       const data = await getResults(env);
 
       if (data) {
-        return Response.json(data, {
+        return corsJson(data, {
           headers: { "Cache-Control": "no-store" }
         });
       }
 
       return env.ASSETS.fetch(request);
+    }
+
+
+    if (url.pathname === "/api/correct-results" && request.method === "POST") {
+      const auth = request.headers.get("Authorization") || "";
+
+      if (!env.RESULT_CORRECTION_TOKEN ||
+          auth !== `Bearer ${env.RESULT_CORRECTION_TOKEN}`) {
+        return corsJson({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch (_) {
+        return corsJson({ error: "Invalid JSON" }, { status: 400 });
+      }
+
+      const date = String(body.date || "");
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? new Date(date + "T00:00:00Z")
+        : null;
+
+      if (!parsedDate || !Number.isFinite(parsedDate.getTime()) ||
+          parsedDate.toISOString().slice(0, 10) !== date) {
+        return corsJson({ error: "Invalid date" }, { status: 400 });
+      }
+
+      if (!Array.isArray(body.approved) ||
+          body.approved.length < 1 ||
+          body.approved.length > MARKETS.length) {
+        return corsJson({ error: "No approved results" }, { status: 400 });
+      }
+
+      const data = await getResults(env);
+      if (!data) {
+        return corsJson({ error: "Results unavailable" }, { status: 503 });
+      }
+
+      const isCurrent = indiaDateTime().date === date;
+
+      // जुनी तारीख सेव्ह नसली तरी नवीन इतिहास नोंद तयार करा.
+      data.history = data.history || {};
+
+      const target = isCurrent
+        ? (data.markets || {})
+        : { ...(data.history[date] || {}) };
+
+      const seen = new Set();
+      for (const item of body.approved) {
+        const market = String(item.market || "").trim();
+        const result = String(item.result || "").trim();
+
+        if (!MARKETS.includes(market) || seen.has(market)) {
+          return corsJson({ error: "Invalid or duplicate market" }, { status: 400 });
+        }
+        if (isMarketClosedOnDate(date, market)) {
+          return corsJson({ error: `Market closed: ${market}` }, { status: 400 });
+        }
+        if (!/^\d{3}-\d{2}(-\d{3})?$/.test(result)) {
+          return corsJson({ error: `Invalid result: ${market}` }, { status: 400 });
+        }
+        seen.add(market);
+      }
+
+      const stamp = new Date().toISOString();
+      for (const item of body.approved) {
+        const market = String(item.market).trim();
+        const result = String(item.result).trim();
+        target[market] = {
+          ...(target[market] || {}),
+          market,
+          result,
+          status: result.split("-").length === 3 ? "VERIFIED" : "OPEN_VERIFIED",
+          result_date: date.slice(5, 7) + "-" + date.slice(8, 10),
+          updated_at: stamp,
+          source: "WHATSAPP_CORRECTION"
+        };
+      }
+
+      if (isCurrent) {
+        data.markets = target;
+        data.history = data.history || {};
+        data.history[date] = { ...(data.history[date] || {}), ...target };
+      } else {
+        data.history[date] = target;
+      }
+
+      await saveData(env, data, stamp);
+      return corsJson({
+        success: true,
+        date,
+        corrected: body.approved.length
+      });
     }
 
     if (url.pathname === "/api/live-result") {
@@ -394,7 +523,7 @@ export default {
       const data = await getResults(env);
 
       if (!data) {
-        return Response.json(
+        return corsJson(
           { error: "Results unavailable" },
           { status: 503 }
         );
@@ -406,7 +535,7 @@ export default {
           : null) ||
         data.history?.[date]?.[market];
 
-      return Response.json(item || { error: "Result not found" });
+      return corsJson(item || { error: "Result not found" });
     }
 
     return env.ASSETS.fetch(request);

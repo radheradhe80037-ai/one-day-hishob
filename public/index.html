@@ -530,9 +530,33 @@ input[type="submit"] {
  <h1>👑 ♠ CUSTOMER BEPAR HISHOB ♠ 👑</h1>
  <div class="date" id="todayText"></div>
  <button class="green" onclick="toggleResultDate()">📅 तारीख बदला</button>
+<button type="button" class="green" onclick="openWhatsAppCorrection()">📋 PASTE RESULT</button>
  <input type="date" id="resultDatePicker" style="display:none;margin:10px auto;padding:10px;font-size:16px"
  onchange="changeResultDate()">
 </header>
+
+<div id="waCorrectionModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:99999;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;">
+ <div style="background:white;color:#222;width:100%;max-width:650px;max-height:92vh;overflow:auto;border-radius:15px;padding:16px;box-sizing:border-box;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+   <h2 style="margin:0;color:#087d7d;font-size:20px;">📋 PASTE RESULT</h2>
+   <button type="button" onclick="closeWhatsAppCorrection()" style="background:#c62828;color:white;border:0;border-radius:8px;padding:8px 12px;">✕</button>
+  </div>
+  <label style="display:block;margin-top:15px;font-weight:bold;">निकालाची तारीख</label>
+  <input id="waCorrectionDate" type="date" style="width:100%;padding:11px;margin-top:6px;box-sizing:border-box;font-size:16px;">
+  <label style="display:block;margin-top:13px;font-weight:bold;">WhatsApp मेसेज पेस्ट करा</label>
+  <textarea id="waCorrectionText" rows="8" placeholder="WhatsApp मधील पूर्ण निकालाचा मेसेज इथे पेस्ट करा..." style="width:100%;padding:11px;margin-top:6px;box-sizing:border-box;font-size:14px;border:1px solid #aaa;border-radius:8px;"></textarea>
+  <button type="button" onclick="compareWhatsAppResults()" style="width:100%;margin-top:12px;padding:13px;background:#087d7d;color:white;border:0;border-radius:9px;font-weight:bold;font-size:16px;">🔍 निकाल तपासा</button>
+  <div id="waCorrectionStatus" style="margin-top:12px;font-size:14px;"></div>
+  <div id="waCorrectionComparison" style="overflow-x:auto;margin-top:10px;"></div>
+  <div id="waCorrectionApproval" style="display:none;margin-top:14px;">
+   <label style="display:block;font-weight:bold;">Correction Token (Secret)</label>
+   <input id="waCorrectionToken" type="password" autocomplete="off" placeholder="Cloudflare Secret Token टाका" style="width:100%;padding:11px;margin-top:6px;box-sizing:border-box;">
+   <button type="button" onclick="saveWhatsAppCorrections()" style="width:100%;margin-top:12px;padding:13px;background:#168447;color:white;border:0;border-radius:9px;font-weight:bold;font-size:16px;">✅ मंजूर निकाल सेव्ह करा</button>
+  </div>
+  <p style="font-size:12px;color:#777;margin:12px 0 0;">फक्त निवडलेले आणि मंजूर केलेले निकालच सेव्ह होतील. सेव्ह करण्यापूर्वी तुलना तपासा.</p>
+ </div>
+</div>
+
 
 <div class="stats">
  <div class="stat"><span>👥 एकूण ग्राहक</span><b id="customerCount">0</b></div>
@@ -965,7 +989,7 @@ async function loadResults(){
   }
 
   try{
-    const response = await fetch("/api/market-results?_=" + Date.now(), {
+    const response = await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results?_=" + Date.now(), {
       cache: "no-store"
     });
 
@@ -1015,6 +1039,212 @@ async function loadResults(){
     }
   }
 }
+
+let waParsedResults = {};
+let waComparisonRows = [];
+
+function openWhatsAppCorrection(){
+  document.getElementById("waCorrectionDate").value = selectedResultDate;
+  document.getElementById("waCorrectionText").value = "";
+  document.getElementById("waCorrectionToken").value = "";
+  document.getElementById("waCorrectionStatus").textContent = "";
+  document.getElementById("waCorrectionComparison").innerHTML = "";
+  document.getElementById("waCorrectionApproval").style.display = "none";
+  waParsedResults = {};
+  waComparisonRows = [];
+  document.getElementById("waCorrectionModal").style.display = "flex";
+}
+
+function closeWhatsAppCorrection(){
+  document.getElementById("waCorrectionModal").style.display = "none";
+  document.getElementById("waCorrectionToken").value = "";
+}
+
+function waNormalizeMarket(s){
+  return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
+
+const waMarketAliases = [
+ ["Sridevi Night",["SRIDEVI NIGHT","SRIDEVINIGHT"]],
+ ["Madhur Night",["MADHUR NIGHT","MADHURNIGHT"]],
+ ["Supreme Night",["SUPREME NIGHT","SUPREMENIGHT"]],
+ ["Milan Night",["MILAN NIGHT","MILANNIGHT"]],
+ ["Rajdhani Night",["RAJDHANI NIGHT","RAJDHANINIGHT"]],
+ ["Kalyan Night",["KALYAN NIGHT","KALYANNIGHT"]],
+ ["Main Bazar",["MAIN BAZAR","MAINBAZAR"]],
+ ["Sridevi Day",["SRIDEVI DAY","SRIDEVI"]],
+ ["Time Bazar",["TIME BAZAR","TIMEBAZAR"]],
+ ["Madhur Day",["MADHUR DAY","MADHURDAY"]],
+ ["Milan Day",["MILAN DAY","MILANDAY"]],
+ ["Rajdhani Day",["RAJDHANI DAY","RAJDHANIDAY"]],
+ ["Supreme Day",["SUPREME DAY","SUPREMEDAY"]],
+ ["Kalyan Day",["KALYAN DAY","KALYAN"]]
+];
+
+function waParseDate(text){
+  const m = String(text).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+  if(!m) return "";
+  const d = m[1].padStart(2,"0");
+  const mo = m[2].padStart(2,"0");
+  const y = m[3];
+  const dt = new Date(y+"-"+mo+"-"+d+"T00:00:00Z");
+  if(!Number.isFinite(dt.getTime()) || dt.toISOString().slice(0,10)!==y+"-"+mo+"-"+d) return "";
+  return y+"-"+mo+"-"+d;
+}
+
+function waFindMarket(line){
+  const n = waNormalizeMarket(line);
+  for(const [market, aliases] of waMarketAliases){
+    for(const alias of aliases){
+      if(n === waNormalizeMarket(alias)) return market;
+    }
+  }
+  return "";
+}
+
+async function compareWhatsAppResults(){
+  const date = document.getElementById("waCorrectionDate").value;
+  const message = document.getElementById("waCorrectionText").value;
+  const status = document.getElementById("waCorrectionStatus");
+  const output = document.getElementById("waCorrectionComparison");
+  const approval = document.getElementById("waCorrectionApproval");
+
+  output.innerHTML = "";
+  approval.style.display = "none";
+  waParsedResults = {};
+  waComparisonRows = [];
+
+  if(!date || !message.trim()){
+    status.textContent = "तारीख निवडा आणि WhatsApp मेसेज पेस्ट करा.";
+    return;
+  }
+
+  const messageDate = waParseDate(message);
+  if(messageDate && messageDate !== date){
+    status.textContent = "WhatsApp मेसेजमधील तारीख आणि निवडलेली तारीख वेगळी आहे. योग्य तारीख निवडा.";
+    return;
+  }
+
+  let currentMarket = "";
+  const lines = message.split(/\r?\n/);
+
+  for(const raw of lines){
+    const line = raw.replace(/[*_`]/g,"").trim();
+    if(!line) continue;
+
+    const market = waFindMarket(line.replace(/[^\w ]/g," ").trim());
+    if(market){
+      currentMarket = market;
+      continue;
+    }
+
+    const match = line.match(/\b(\d{3})\s*-\s*(\d{1,2})(?:\s*-\s*(\d{3}))?\b/);
+    if(match && currentMarket){
+      const result = match[1]+"-"+match[2].padStart(2,"0")+(match[3] ? "-"+match[3] : "");
+      waParsedResults[currentMarket] = result;
+      currentMarket = "";
+    }
+  }
+
+  const parsedCount = Object.keys(waParsedResults).length;
+  if(!parsedCount){
+    status.textContent = "निकाल ओळखता आले नाहीत. WhatsApp मेसेज तपासा.";
+    return;
+  }
+
+  status.textContent = parsedCount+" मार्केटचे निकाल सापडले. जुन्या निकालांशी तुलना सुरू आहे...";
+
+  try{
+    const response = await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results?_="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    const data = await response.json();
+
+    const oldData = data.updated_at && data.updated_at.slice(0,10)===date
+      ? (data.markets || {})
+      : ((data.history && data.history[date]) || {});
+
+    const rows = [];
+    for(const market of markets){
+      if(!waParsedResults[market]) continue;
+      const oldResult = String(oldData[market]?.result || "—");
+      const newResult = waParsedResults[market];
+      const same = oldResult === newResult;
+      rows.push({market,oldResult,newResult,same});
+    }
+
+    waComparisonRows = rows;
+    if(!rows.length){
+      status.textContent = "ओळखलेले मार्केट सध्याच्या 14 मार्केटच्या यादीत नाहीत.";
+      return;
+    }
+
+    output.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+       <thead><tr style="background:#e7f3f3;">
+        <th style="padding:8px;">निवडा</th><th>मार्केट</th><th>जुना निकाल</th><th>WhatsApp निकाल</th><th>स्थिती</th>
+       </tr></thead>
+       <tbody>${rows.map((r,i)=>`
+        <tr style="border-bottom:1px solid #ddd;">
+         <td style="padding:8px;text-align:center;">${r.same ? "—" : `<input type="checkbox" class="wa-approve-result" data-index="${i}" checked>`}</td>
+         <td>${esc(r.market)}</td><td>${esc(r.oldResult)}</td><td><b>${esc(r.newResult)}</b></td>
+         <td style="color:${r.same ? "#168447" : "#c07800"}">${r.same ? "समान" : "बदल"}</td>
+        </tr>`).join("")}</tbody>
+      </table>`;
+
+    const changed = rows.filter(r=>!r.same).length;
+    status.textContent = parsedCount+" निकाल सापडले. "+changed+" निकाल वेगळे आहेत. तपासून मंजुरी द्या.";
+    if(changed) approval.style.display = "block";
+  }catch(error){
+    console.error("WhatsApp comparison error:",error);
+    status.textContent = "जुने निकाल मिळवता आले नाहीत. इंटरनेट/API तपासा.";
+  }
+}
+
+async function saveWhatsAppCorrections(){
+  const date = document.getElementById("waCorrectionDate").value;
+  const token = document.getElementById("waCorrectionToken").value;
+  const status = document.getElementById("waCorrectionStatus");
+  const selected = [...document.querySelectorAll(".wa-approve-result:checked")];
+
+  if(!token.trim()){
+    status.textContent = "Correction Token टाका.";
+    return;
+  }
+  if(!selected.length){
+    status.textContent = "सेव्ह करण्यासाठी बदललेले निकाल निवडा.";
+    return;
+  }
+
+  const approved = selected.map(el=>{
+    const row = waComparisonRows[Number(el.dataset.index)];
+    return {market:row.market,result:row.newResult};
+  });
+
+  if(!confirm(approved.length+" मंजूर निकाल "+date+" या तारखेसाठी सेव्ह करायचे का?")) return;
+
+  status.textContent = "सेव्ह होत आहे...";
+  try{
+    const response = await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/correct-results",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+token
+      },
+      body:JSON.stringify({date,approved})
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || "HTTP "+response.status);
+
+    document.getElementById("waCorrectionToken").value = "";
+    status.textContent = data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.";
+    if(date === selectedResultDate) await loadResults();
+    setTimeout(closeWhatsAppCorrection,1200);
+  }catch(error){
+    console.error("WhatsApp correction save error:",error);
+    status.textContent = "सेव्ह झाले नाही: "+error.message;
+  }
+}
+
 let resultSendQueue=[];
 let resultSendIndex=0;
 let resultSendMessage="";
