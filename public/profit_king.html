@@ -1070,7 +1070,18 @@ function sendMarketTo(phone,encoded){
  sentCount.textContent=sentToday;
 }
 
-function showWeekly(){alert("सध्या पडताळलेली सुट्टी: Rajdhani Night — शनिवार. इतर मार्केटचे दिवस अजून पडताळलेले नाहीत.");}
+function showWeekly(){
+ const msg =
+ "📅 WEEKLY MARKET STATUS\\n\\n"+
+ "सोमवार ते शुक्रवार: सर्व 14 मार्केट चालू.\\n\\n"+
+ "शनिवार — 11 चालू, 3 बंद\\n"+
+ "चालू: Sridevi Day, Time Bazar, Madhur Day, Milan Day, Rajdhani Day, Supreme Day, Kalyan Day, Sridevi Night, Madhur Night, Supreme Night, Milan Night.\\n"+
+ "बंद: Rajdhani Night, Kalyan Night, Main Bazar.\\n\\n"+
+ "रविवार — 5 चालू, 9 बंद\\n"+
+ "चालू: Sridevi Day, Madhur Day, Supreme Day, Sridevi Night, Supreme Night.\\n"+
+ "बंद: Time Bazar, Milan Day, Rajdhani Day, Kalyan Day, Madhur Night, Milan Night, Rajdhani Night, Kalyan Night, Main Bazar.";
+ alert(msg);
+}
 function showRules(){alert("मार्केट नियम पुढील टप्प्यात जोडता येतील.");}
 renderCustomers();renderMarkets();
 loadResults();

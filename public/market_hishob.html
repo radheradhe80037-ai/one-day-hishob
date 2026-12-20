@@ -467,7 +467,25 @@ dateInput.value=validDate(savedDate)?savedDate:localToday();
 localStorage.setItem(dateStorageKey,dateInput.value);
 showDate(dateInput.value);
 
+function isMarketClosedOnDate(date,market){
+ const day = new Date(String(date)+"T00:00:00Z").getUTCDay();
+ const name = String(market||"").trim();
+ const saturdayOpen = new Set([
+  "Sridevi Day","Time Bazar","Madhur Day","Milan Day",
+  "Rajdhani Day","Supreme Day","Kalyan Day",
+  "Sridevi Night","Madhur Night","Supreme Night","Milan Night"
+ ]);
+ const sundayOpen = new Set([
+  "Sridevi Day","Madhur Day","Supreme Day",
+  "Sridevi Night","Supreme Night"
+ ]);
+ if(day===6) return !saturdayOpen.has(name);
+ if(day===0) return !sundayOpen.has(name);
+ return false;
+}
+
 async function getStoredMarketResult(date,market){
+ if(isMarketClosedOnDate(date,market)) return "";
  try{
   const response=await fetch("/api/market-results",{cache:"no-store"});
   if(!response.ok)return "";
@@ -479,7 +497,12 @@ async function getStoredMarketResult(date,market){
   if(String(data.updated_at||"").slice(0,10)===date){
    list=data.markets||{};
   }else{
-   list=(data.history||{})[date]||{};
+   const historical=(data.history||{})[date]||{};
+   const historicalItem=Object.values(historical).find(
+    x=>x && String(x.market||"").trim().toLowerCase()===String(market||"").trim().toLowerCase()
+   );
+   if(!historicalItem || historicalItem.result_date!==date) return "";
+   list=historical;
   }
 
   const actualName=Object.keys(list).find(k=>sameName(k,market));
@@ -675,6 +698,10 @@ async function pkCalculateWinning(date,sourceTransactions){
 
   const market=tx.market;
   const key=date+"|"+market;
+  if(isMarketClosedOnDate(date,market)){
+   marketCache[key]={valid:false};
+   continue;
+  }
   if(!marketCache[key]){
    let item=null;
    const manual=typeof savedResults!=="undefined"?savedResults[key]:null;
@@ -682,9 +709,11 @@ async function pkCalculateWinning(date,sourceTransactions){
    if(manual && manual.manual && manual.value){
     item={result:String(manual.value),status:"VERIFIED"};
    }else if(resultData.updated_at.slice(0,10)===date){
-    item=resultData.markets[market]||null;
+    const current=resultData.markets[market]||null;
+    item=current && current.result_date===date ? current : null;
    }else{
-    item=(resultData.history[date]||{})[market]||null;
+    const historical=(resultData.history[date]||{})[market]||null;
+    item=historical && historical.result_date===date ? historical : null;
    }
 
    if(!item || !["VERIFIED","OPEN_VERIFIED"].includes(item.status) ||
@@ -1619,6 +1648,7 @@ function sdPayout(kind,points){
 }
 async function sdGetResult(date){
  const market = String(window.CUSTOM_MARKET_NAME || '').trim();
+ if(isMarketClosedOnDate(date,market))return null;
  const sameName = (a,b) => String(a||'').trim().toLowerCase() === String(b||'').trim().toLowerCase();
 
  try{
@@ -1648,13 +1678,18 @@ async function sdGetResult(date){
   if(String(data.updated_at||'').slice(0,10) === date){
    list = data.markets || {};
   }else{
-   list = (data.history || {})[date] || {};
+   const historical=(data.history || {})[date] || {};
+   const historicalItem=Object.values(historical).find(
+    x=>x && String(x.market||"").trim().toLowerCase()===String(market||"").trim().toLowerCase()
+   );
+   if(!historicalItem || historicalItem.result_date!==date)return null;
+   list=historical;
   }
 
   const actualName = Object.keys(list).find(k=>sameName(k,market));
   const item = actualName ? list[actualName] : null;
 
-  if(!item || !['VERIFIED','OPEN_VERIFIED'].includes(item.status) || !item.result || item.result==='NOT VERIFIED')return null;
+  if(!item || item.result_date!==date || !['VERIFIED','OPEN_VERIFIED'].includes(item.status) || !item.result || item.result==='NOT VERIFIED')return null;
 
   return item;
  }catch(e){

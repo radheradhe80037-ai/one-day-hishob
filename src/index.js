@@ -26,6 +26,26 @@ const ALIASES = {
   "Main Bazar": ["MAIN BAZAR"]
 };
 
+
+const SATURDAY_OPEN_MARKETS = new Set([
+  "Sridevi Day", "Time Bazar", "Madhur Day", "Milan Day",
+  "Rajdhani Day", "Supreme Day", "Kalyan Day",
+  "Sridevi Night", "Madhur Night", "Supreme Night", "Milan Night"
+]);
+
+const SUNDAY_OPEN_MARKETS = new Set([
+  "Sridevi Day", "Madhur Day", "Supreme Day",
+  "Sridevi Night", "Supreme Night"
+]);
+
+function isMarketClosedOnDate(date, market) {
+  const day = new Date(String(date) + "T00:00:00Z").getUTCDay();
+  const name = String(market || "").trim();
+  if (day === 6) return !SATURDAY_OPEN_MARKETS.has(name);
+  if (day === 0) return !SUNDAY_OPEN_MARKETS.has(name);
+  return false;
+}
+
 const FIXED_TIMES = {
   "Supreme Day": ["3:35 PM", "5:35 PM"],
   "Supreme Night": ["8:45 PM", "10:45 PM"]
@@ -87,13 +107,17 @@ function parseResultPage(html) {
     if (!name) continue;
 
     const text = cleanText(resultBox[1]);
+    const dateText = article.match(/(?:data-copy|data-share)=["'][^"']*?RESULT\s+(\d{1,2})\/(\d{1,2})/i);
+    if (!dateText) continue;
+
+    const resultDate = `${dateText[2].padStart(2, "0")}-${dateText[1].padStart(2, "0")}`;
     const full = text.match(/\b\d{3}-\d{2}-\d{3}\b/);
     const open = text.match(/\b\d{3}-\d{1,2}\b/);
 
     if (full) {
-      found[name] = { result: full[0], status: "VERIFIED" };
+      found[name] = { result: full[0], status: "VERIFIED", result_date: resultDate };
     } else if (open) {
-      found[name] = { result: open[0], status: "OPEN_VERIFIED" };
+      found[name] = { result: open[0], status: "OPEN_VERIFIED", result_date: resultDate };
     }
   }
 
@@ -226,28 +250,29 @@ async function updateResults(env) {
     let result = "NOT VERIFIED";
     let status = "NOT VERIFIED";
 
-    if (newResult) {
+    const todayResultDate = date.slice(5, 7) + "-" + date.slice(8, 10);
+    const marketClosed = isMarketClosedOnDate(date, name);
+    if (marketClosed) {
+      result = "CLOSED";
+      status = "CLOSED";
+    }
+    const validNewResult = !marketClosed && newResult &&
+      newResult.result_date === todayResultDate;
+
+    // निकालाची तारीख आजच्या तारखेशी जुळल्यावरच स्वीकारा.
+    if (validNewResult) {
       result = newResult.result;
       status = newResult.status;
     }
 
-    // नवीन पूर्ण निकाल मिळाल्यास तोच वापरा.
-    // अन्यथा आजचाच जुना VERIFIED निकाल सुरक्षित ठेवा.
-    if (newResult && newResult.status === "VERIFIED") {
-      result = newResult.result;
-      status = "VERIFIED";
-    } else if (
-      old.status === "VERIFIED" &&
-      old.result &&
-      old.result !== "NOT VERIFIED"
-    ) {
+    // फक्त तारीख पडताळलेला आजचाच जुना निकाल सुरक्षित ठेवा.
+    if (!marketClosed && !validNewResult && old.result_date === todayResultDate &&
+        old.status === "VERIFIED" && old.result &&
+        old.result !== "NOT VERIFIED") {
       result = old.result;
       status = "VERIFIED";
-    } else if (
-      status === "NOT VERIFIED" &&
-      old.status === "OPEN_VERIFIED" &&
-      old.result
-    ) {
+    } else if (!marketClosed && !validNewResult && old.result_date === todayResultDate &&
+        old.status === "OPEN_VERIFIED" && old.result) {
       result = old.result;
       status = "OPEN_VERIFIED";
     }
@@ -262,6 +287,7 @@ async function updateResults(env) {
       market: name,
       result,
       status,
+      result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
       open_time: openTime,
       close_time: closeTime,
       result_source: RESULT_URL,
@@ -277,11 +303,14 @@ async function updateResults(env) {
       open_time: openTime,
       close_time: closeTime,
       status,
+      result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
       updated_at: stamp
     };
 
     if (result !== "NOT VERIFIED") {
       todayHistory[name].result = result;
+    } else {
+      delete todayHistory[name].result;
     }
   }
 
