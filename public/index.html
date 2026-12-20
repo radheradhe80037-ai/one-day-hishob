@@ -1193,7 +1193,7 @@ async function compareWhatsAppResults(){
 
     const changed = rows.filter(r=>!r.same).length;
     status.textContent = parsedCount+" निकाल सापडले. "+changed+" निकाल वेगळे आहेत. तपासून मंजुरी द्या.";
-    if(changed) approval.style.display = "block";
+    approval.style.display = "block";
   }catch(error){
     console.error("WhatsApp comparison error:",error);
     status.textContent = "जुने निकाल मिळवता आले नाहीत. इंटरनेट/API तपासा.";
