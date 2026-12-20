@@ -1202,6 +1202,12 @@ async function saveWhatsAppCorrections(){
   const status = document.getElementById("waCorrectionStatus");
   const selected = [...document.querySelectorAll(".wa-approve-result:checked")];
 
+  if(waComparisonRows.length && waComparisonRows.every(row => row.same)){
+    alert("सर्व निकाल आधीपासून समान आहेत. नवीन बदल नाहीत.");
+    closeWhatsAppCorrection();
+    return;
+  }
+
   if(!selected.length){
     status.textContent = "सेव्ह करण्यासाठी बदललेले निकाल निवडा.";
     return;
