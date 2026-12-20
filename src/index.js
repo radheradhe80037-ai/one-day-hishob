@@ -278,7 +278,7 @@ async function updateResults(env) {
     // WhatsApp ने दुरुस्त केलेला निकाल Live Result पेक्षा सुरक्षित ठेवा.
     const whatsappCorrected = !marketClosed &&
       old.source === "WHATSAPP_CORRECTION" &&
-      old.result_date === todayResultDate &&
+      (old.result_date === date || old.result_date === todayResultDate) &&
       old.result && old.result !== "NOT VERIFIED";
 
     if (whatsappCorrected) {
@@ -290,12 +290,12 @@ async function updateResults(env) {
     }
 
     // फक्त तारीख पडताळलेला आजचाच जुना निकाल सुरक्षित ठेवा.
-    if (!marketClosed && !validNewResult && old.result_date === todayResultDate &&
+    if (!marketClosed && !validNewResult && (old.result_date === date || old.result_date === todayResultDate) &&
         old.status === "VERIFIED" && old.result &&
         old.result !== "NOT VERIFIED") {
       result = old.result;
       status = "VERIFIED";
-    } else if (!marketClosed && !validNewResult && old.result_date === todayResultDate &&
+    } else if (!marketClosed && !validNewResult && (old.result_date === date || old.result_date === todayResultDate) &&
         old.status === "OPEN_VERIFIED" && old.result) {
       result = old.result;
       status = "OPEN_VERIFIED";
@@ -312,7 +312,7 @@ async function updateResults(env) {
       result,
       status,
       source: whatsappCorrected ? "WHATSAPP_CORRECTION" : (old.source || ""),
-      result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
+      result_date: marketClosed ? date : ((validNewResult || whatsappCorrected) ? date : (old.result_date || "")),
       open_time: openTime,
       close_time: closeTime,
       result_source: RESULT_URL,
@@ -329,7 +329,7 @@ async function updateResults(env) {
       close_time: closeTime,
       status,
       source: whatsappCorrected ? "WHATSAPP_CORRECTION" : (old.source || ""),
-      result_date: marketClosed ? date : (validNewResult ? date : (old.result_date || "")),
+      result_date: marketClosed ? date : ((validNewResult || whatsappCorrected) ? date : (old.result_date || "")),
       updated_at: stamp
     };
 
@@ -495,7 +495,7 @@ export default {
           market,
           result,
           status: result.split("-").length === 3 ? "VERIFIED" : "OPEN_VERIFIED",
-          result_date: date.slice(5, 7) + "-" + date.slice(8, 10),
+          result_date: date,
           updated_at: stamp,
           source: "WHATSAPP_CORRECTION"
         };

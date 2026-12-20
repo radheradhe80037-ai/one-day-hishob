@@ -455,6 +455,8 @@ async function getStoredMarketResult(date,market){
   }
 
   if(!item)return "";
+  const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
+  if(item.result_date!==date && item.result_date!==shortDate)return "";
   if(item.status==="CLOSED")return "CLOSED";
   if((item.status==="VERIFIED"||item.status==="OPEN_VERIFIED")&&
      item.result&&item.result!=="NOT VERIFIED"){
@@ -653,9 +655,11 @@ async function pkCalculateWinning(date,sourceTransactions){
    if(manual && manual.manual && manual.value){
     item={result:String(manual.value),status:"VERIFIED"};
    }else if(resultData.updated_at.slice(0,10)===date){
-    item=resultData.markets[market]||null;
+    const current=resultData.markets[market]||null;
+    item=current && (current.result_date===date || current.result_date===date.slice(5,7)+"-"+date.slice(8,10)) ? current : null;
    }else{
-    item=(resultData.history[date]||{})[market]||null;
+    const historical=(resultData.history[date]||{})[market]||null;
+    item=historical && (historical.result_date===date || historical.result_date===date.slice(5,7)+"-"+date.slice(8,10)) ? historical : null;
    }
 
    if(!item || !["VERIFIED","OPEN_VERIFIED"].includes(item.status) ||
@@ -1591,7 +1595,7 @@ function sdPayout(kind,points){
 async function sdGetResult(date){
  const key=date+'|Sridevi Day';
  try{const manual=typeof savedResults!=='undefined'?savedResults[key]:null;if(manual&&manual.manual&&manual.value)return {result:String(manual.value),status:'VERIFIED'};}catch(e){}
- try{const res=await fetch('/market_results.json',{cache:'no-store'});if(!res.ok)return null;const data=await res.json();let item=null;if(String(data.updated_at||'').slice(0,10)===date)item=(data.markets||{})['Sridevi Day'];else item=((data.history||{})[date]||{})['Sridevi Day'];if(!item||!['VERIFIED','OPEN_VERIFIED'].includes(item.status)||!item.result||item.result==='NOT VERIFIED')return null;return item;}catch(e){console.log('Sridevi winning result error',e);return null;}
+ try{const res=await fetch('/market_results.json',{cache:'no-store'});if(!res.ok)return null;const data=await res.json();let item=null;if(String(data.updated_at||'').slice(0,10)===date)item=(data.markets||{})['Sridevi Day'];else item=((data.history||{})[date]||{})['Sridevi Day'];if(!item||(item.result_date!==date&&item.result_date!==date.slice(5,7)+'-'+date.slice(8,10))||!['VERIFIED','OPEN_VERIFIED'].includes(item.status)||!item.result||item.result==='NOT VERIFIED')return null;return item;}catch(e){console.log('Sridevi winning result error',e);return null;}
 }
 async function sdCalculateWinning(){
  const date=sdDate(),type=sdCurrentType;

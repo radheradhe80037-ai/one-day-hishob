@@ -1012,8 +1012,13 @@ async function loadResults(){
       const result = String(item.result || "").trim();
       const normalized = result.toUpperCase();
 
-      if(
-        result &&
+      const shortDate = date.slice(5, 7) + "-" + date.slice(8, 10);
+      const validDate = item.result_date === date || item.result_date === shortDate;
+      const validStatus = ["VERIFIED", "OPEN_VERIFIED"].includes(item.status);
+      if(item.status === "CLOSED"){
+        results[market] = "CLOSED";
+      }else if(
+        validDate && validStatus && result &&
         normalized !== "NOT VERIFIED" &&
         normalized !== "—" &&
         normalized !== "-"

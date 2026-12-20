@@ -501,14 +501,16 @@ async function getStoredMarketResult(date,market){
    const historicalItem=Object.values(historical).find(
     x=>x && String(x.market||"").trim().toLowerCase()===String(market||"").trim().toLowerCase()
    );
-   if(!historicalItem || historicalItem.result_date!==date) return "";
+   const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
+   if(!historicalItem || (historicalItem.result_date!==date && historicalItem.result_date!==shortDate)) return "";
    list=historical;
   }
 
   const actualName=Object.keys(list).find(k=>sameName(k,market));
   const item=actualName?list[actualName]:null;
 
-  if(!item||!item.result||item.result==="NOT VERIFIED")return "";
+  const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
+  if(!item || (item.result_date!==date && item.result_date!==shortDate) || !item.result || item.result==="NOT VERIFIED")return "";
   if(item.status && !["VERIFIED","OPEN_VERIFIED"].includes(item.status))return "";
 
   return item.result;
@@ -710,10 +712,10 @@ async function pkCalculateWinning(date,sourceTransactions){
     item={result:String(manual.value),status:"VERIFIED"};
    }else if(resultData.updated_at.slice(0,10)===date){
     const current=resultData.markets[market]||null;
-    item=current && current.result_date===date ? current : null;
+    item=current && (current.result_date===date || current.result_date===date.slice(5,7)+"-"+date.slice(8,10)) ? current : null;
    }else{
     const historical=(resultData.history[date]||{})[market]||null;
-    item=historical && historical.result_date===date ? historical : null;
+    item=historical && (historical.result_date===date || historical.result_date===date.slice(5,7)+"-"+date.slice(8,10)) ? historical : null;
    }
 
    if(!item || !["VERIFIED","OPEN_VERIFIED"].includes(item.status) ||
