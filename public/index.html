@@ -549,8 +549,6 @@ input[type="submit"] {
   <div id="waCorrectionStatus" style="margin-top:12px;font-size:14px;"></div>
   <div id="waCorrectionComparison" style="overflow-x:auto;margin-top:10px;"></div>
   <div id="waCorrectionApproval" style="display:none;margin-top:14px;">
-   <label style="display:block;font-weight:bold;">Correction Token (Secret)</label>
-   <input id="waCorrectionToken" type="password" autocomplete="off" placeholder="Cloudflare Secret Token टाका" style="width:100%;padding:11px;margin-top:6px;box-sizing:border-box;">
    <button type="button" onclick="saveWhatsAppCorrections()" style="width:100%;margin-top:12px;padding:13px;background:#168447;color:white;border:0;border-radius:9px;font-weight:bold;font-size:16px;">✅ मंजूर निकाल सेव्ह करा</button>
   </div>
   <p style="font-size:12px;color:#777;margin:12px 0 0;">फक्त निवडलेले आणि मंजूर केलेले निकालच सेव्ह होतील. सेव्ह करण्यापूर्वी तुलना तपासा.</p>
@@ -1046,7 +1044,6 @@ let waComparisonRows = [];
 function openWhatsAppCorrection(){
   document.getElementById("waCorrectionDate").value = selectedResultDate;
   document.getElementById("waCorrectionText").value = "";
-  document.getElementById("waCorrectionToken").value = "";
   document.getElementById("waCorrectionStatus").textContent = "";
   document.getElementById("waCorrectionComparison").innerHTML = "";
   document.getElementById("waCorrectionApproval").style.display = "none";
@@ -1057,7 +1054,6 @@ function openWhatsAppCorrection(){
 
 function closeWhatsAppCorrection(){
   document.getElementById("waCorrectionModal").style.display = "none";
-  document.getElementById("waCorrectionToken").value = "";
 }
 
 function waNormalizeMarket(s){
@@ -1202,17 +1198,19 @@ async function compareWhatsAppResults(){
 
 async function saveWhatsAppCorrections(){
   const date = document.getElementById("waCorrectionDate").value;
-  const token = document.getElementById("waCorrectionToken").value;
+  let token = localStorage.getItem("resultCorrectionToken") || "";
   const status = document.getElementById("waCorrectionStatus");
   const selected = [...document.querySelectorAll(".wa-approve-result:checked")];
 
-  if(!token.trim()){
-    status.textContent = "Correction Token टाका.";
-    return;
-  }
   if(!selected.length){
     status.textContent = "सेव्ह करण्यासाठी बदललेले निकाल निवडा.";
     return;
+  }
+
+  if(!token){
+    token = prompt("Correction Token एकदाच टाका:");
+    if(!token || !token.trim()) return;
+    token = token.trim();
   }
 
   const approved = selected.map(el=>{
@@ -1234,9 +1232,9 @@ async function saveWhatsAppCorrections(){
     });
     const data = await response.json();
     if(!response.ok) throw new Error(data.error || "HTTP "+response.status);
+    localStorage.setItem("resultCorrectionToken", token);
 
-    document.getElementById("waCorrectionToken").value = "";
-    status.textContent = data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.";
+      status.textContent = data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.";
     if(date === selectedResultDate) await loadResults();
     alert(data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.");
     closeWhatsAppCorrection();
