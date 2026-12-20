@@ -1238,7 +1238,8 @@ async function saveWhatsAppCorrections(){
     document.getElementById("waCorrectionToken").value = "";
     status.textContent = data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.";
     if(date === selectedResultDate) await loadResults();
-    setTimeout(closeWhatsAppCorrection,1200);
+    alert(data.corrected+" निकाल यशस्वीपणे सेव्ह झाले.");
+    closeWhatsAppCorrection();
   }catch(error){
     console.error("WhatsApp correction save error:",error);
     status.textContent = "सेव्ह झाले नाही: "+error.message;
