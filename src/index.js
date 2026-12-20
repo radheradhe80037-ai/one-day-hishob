@@ -316,6 +316,23 @@ async function updateResults(env) {
 
   history[date] = todayHistory;
 
+  // जुन्या तारखांमधील बंद मार्केटचे चुकीचे जुने निकाल दुरुस्त करा.
+  for (const historyDate of Object.keys(history)) {
+    for (const name of MARKETS) {
+      if (isMarketClosedOnDate(historyDate, name)) {
+        const oldItem = history[historyDate][name] || {};
+        history[historyDate][name] = {
+          ...oldItem,
+          market: name,
+          result: "CLOSED",
+          status: "CLOSED",
+          result_date: historyDate,
+          updated_at: stamp
+        };
+      }
+    }
+  }
+
   // फक्त मागील 30 दिवसांचा इतिहास ठेवा.
   const cutoffDate = new Date(`${date}T00:00:00Z`);
   cutoffDate.setUTCDate(cutoffDate.getUTCDate() - 29);

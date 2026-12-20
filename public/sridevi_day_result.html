@@ -447,25 +447,25 @@ async function getStoredMarketResult(date,market){
   const data=await response.json();
   const sourceDate=data.updated_at?data.updated_at.slice(0,10):"";
 
+  let item=null;
   if(sourceDate===date){
-   const current=data.markets&&data.markets[market];
-   if(current&&
-      (current.status==="VERIFIED"||current.status==="OPEN_VERIFIED")&&
-      current.result&&current.result!=="NOT VERIFIED"){
-    return current.result;
-   }
-   return "";
+   item=data.markets&&data.markets[market];
+  }else{
+   item=data.history&&data.history[date]&&data.history[date][market];
   }
 
-  const old=data.history&&data.history[date]&&data.history[date][market];
-  if(old&&old.result)return old.result;
+  if(!item)return "";
+  if(item.status==="CLOSED")return "CLOSED";
+  if((item.status==="VERIFIED"||item.status==="OPEN_VERIFIED")&&
+     item.result&&item.result!=="NOT VERIFIED"){
+   return item.result;
+  }
   return "";
  }catch(e){
   console.log("Result read error:",e);
   return "";
  }
 }
-
 async function showResults(){
  const date=dateInput.value;
  const key=date+"|"+marketName;
