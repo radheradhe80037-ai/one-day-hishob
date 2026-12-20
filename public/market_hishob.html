@@ -511,7 +511,7 @@ async function getStoredMarketResult(date,market){
 
   const shortDate=date.slice(5,7)+"-"+date.slice(8,10);
   if(!item || (item.result_date!==date && item.result_date!==shortDate) || !item.result || item.result==="NOT VERIFIED")return "";
-  if(item.status && !["VERIFIED","OPEN_VERIFIED"].includes(item.status))return "";
+  if(!["VERIFIED","OPEN_VERIFIED"].includes(item.status))return "";
 
   return item.result;
  }catch(e){
