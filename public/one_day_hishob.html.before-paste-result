@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONE DAY HISHOB</title>
+<style>
+*{box-sizing:border-box}
+html,body{
+ margin:0;width:100%;height:100%;
+ overflow:hidden;font-family:Arial,sans-serif;
+}
+body{
+ background:#eaf4ec url('page_texture.jpg') center top/100% auto repeat-y;
+}
+header{
+ height:78px;display:flex;align-items:center;padding:8px 14px;
+ background:linear-gradient(135deg,#174A80,#092d59);
+ border-bottom:4px solid #36a52b;
+}
+.back{
+ width:45px;height:45px;border:2px solid #8ce44c;
+ border-radius:14px;background:linear-gradient(#35b96b,#08723e);
+ color:white;font-size:28px;font-weight:bold;
+}
+.heading{flex:1;text-align:center;margin-right:45px;color:white}
+.heading h1{font-size:22px;margin:0;letter-spacing:2px}
+.heading h2{font-size:17px;margin:2px 0 0;color:#ffdc56}
+.subtitle{
+ height:32px;text-align:center;padding-top:8px;
+ color:#155b42;font-size:11px;font-weight:bold;letter-spacing:2px;
+}
+.market-grid{
+ height:calc(100dvh - 155px);
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-auto-rows:80px;
+ align-content:start;
+ gap:7px;
+ padding:7px;
+ max-width:850px;
+ margin:auto;
+ overflow-y:auto;
+ overflow-x:hidden;
+}
+.card-controls{
+ display:flex;
+ justify-content:center;
+ gap:12px;
+ padding:5px 8px;
+}
+.card-controls button{
+ padding:9px 18px;
+ border:0;
+ border-radius:10px;
+ color:white;
+ font-size:14px;
+ font-weight:bold;
+ background:linear-gradient(135deg,#159b58,#086333);
+ box-shadow:0 2px 5px #0004;
+}
+.card-controls button.remove{
+ background:linear-gradient(135deg,#e34b4b,#9b1515);
+}
+.card-delete-btn{
+ position:absolute;
+ top:4px;
+ right:4px;
+ z-index:5;
+ border:0;
+ border-radius:7px;
+ padding:5px 7px;
+ background:#c90000;
+ color:white;
+ font-size:10px;
+ font-weight:900;
+ box-shadow:0 2px 5px #0005;
+}
+.market-card{position:relative;
+
+ display:flex;min-width:0;min-height:0;
+ background:rgba(255,255,255,.97);
+ border-radius:13px;overflow:hidden;
+ box-shadow:0 3px 8px #0002;
+ border:1px solid #dce9df;
+}
+.number-panel{
+ width:35%;flex-shrink:0;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ color:white;text-align:center;
+}
+.number{
+ font-size:40px;
+ font-weight:900;line-height:1;
+}
+.market-label{
+ font-size:9px;letter-spacing:1px;margin-top:4px;
+}
+.info-panel{
+ flex:1;min-width:0;
+ display:flex;align-items:center;justify-content:center;
+ gap:4px;padding:4px;
+}
+.market-icon{display:none !important;
+ width:38px;
+ height:38px;
+ flex-shrink:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:9px;
+ color:white;
+ font-size:21px;
+ box-shadow:0 2px 5px #0003;
+}
+.market-name{
+ font-weight:900;
+ font-size:clamp(16px,4.2vw,22px);
+ text-align:center;
+ line-height:1.2;
+ overflow-wrap:anywhere;
+ text-shadow:0 1px 1px #0003;
+ transform:translateY(-1px);
+}
+@media(min-width:600px){
+ .market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market-name{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <button class="back"
+ onclick="location.href='profit_king.html'">‹</button>
+ <div class="heading">
+  <h1>ONE DAY</h1>
+  <h2>HISHOB</h2>
+ </div>
+</header>
+
+<div class="subtitle">DAILY MARKET ACCOUNT</div>
+<section id="whatsappCorrectionDemo" style="margin:14px;padding:14px;border:2px solid #159C9A;border-radius:12px;background:#f4fbfb;">
+  <h3 style="margin:0 0 12px;color:#087d7d;">📲 WhatsApp Result Correction</h3>
+  <label>निकालाची तारीख</label>
+  <input id="waCorrectionDate" type="date" style="display:block;width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;">
+  <label>WhatsApp मेसेज पेस्ट करा</label>
+  <textarea id="waCorrectionText" rows="5" placeholder="इथे WhatsApp चे 14 मार्केट निकाल पेस्ट करा..." style="display:block;width:100%;padding:10px;margin:6px 0 12px;box-sizing:border-box;"></textarea>
+  <button type="button" disabled style="width:100%;padding:11px;background:#159C9A;color:white;border:0;border-radius:8px;font-weight:bold;opacity:.65;">निकाल तपासा — लवकरच</button>
+  <p style="font-size:12px;color:#666;margin-bottom:0;">डेमो: सध्या कोणताही निकाल सेव्ह किंवा बदलला जाणार नाही.</p>
+</section>
+
+<div class="card-controls">
+ <button onclick="addMarket()">＋ नवीन कार्ड</button>
+ <button class="remove" id="deleteModeBtn" onclick="toggleDeleteMode()">－ कार्ड कमी करा</button>
+</div>
+<main class="market-grid" id="marketGrid"></main>
+
+<script>
+const defaultMarkets=[
+ "Sridevi Day","Time Bazar","Madhur Day","Milan Day",
+ "Rajdhani Day","Supreme Day","Kalyan Day","Sridevi Night",
+ "Madhur Night","Supreme Night","Milan Night",
+ "Rajdhani Night","Kalyan Night","Main Bazar"
+];
+
+const colors=[
+ "#F2A900","#08A6BE","#7650A8","#E45B36",
+ "#26965B","#D83D76","#347BC4","#159C9A",
+ "#8A54B5","#E18B19","#168C69","#C34D75",
+ "#5988C8","#B18A16"
+];
+
+let markets;
+try {
+ const saved = JSON.parse(localStorage.getItem("oneDayHishobMarkets"));
+ markets = Array.isArray(saved) && saved.every(x=>typeof x==="string")
+   ? saved : [...defaultMarkets];
+} catch(e) {
+ markets = [...defaultMarkets];
+}
+
+const grid=document.getElementById("marketGrid");
+let deleteMode=false;
+
+function saveMarkets(){
+ localStorage.setItem("oneDayHishobMarkets",JSON.stringify(markets));
+}
+
+function renameMarketData(oldName,newName){
+ const makeId = name => name.trim().toLowerCase()
+  .replace(/[^a-z0-9\u0900-\u097f]+/g,"_");
+ const oldPrefix="marketHishob_"+makeId(oldName)+"_";
+ const newPrefix="marketHishob_"+makeId(newName)+"_";
+
+ if(oldPrefix===newPrefix) return true;
+
+ const keys=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key && key.startsWith(oldPrefix)) keys.push(key);
+ }
+
+ for(const oldKey of keys){
+  const newKey=newPrefix+oldKey.slice(oldPrefix.length);
+  if(localStorage.getItem(newKey)!==null){
+   alert("या नावाचा डेटा आधीपासून आहे. नाव बदलता येणार नाही.");
+   return false;
+  }
+ }
+
+ for(const oldKey of keys){
+  const newKey=newPrefix+oldKey.slice(oldPrefix.length);
+  localStorage.setItem(newKey,localStorage.getItem(oldKey));
+ }
+ return true;
+}
+
+function renderMarkets(){
+ grid.innerHTML="";
+ const inactive=JSON.parse(localStorage.getItem("oneDayHishobInactiveMarkets") || "[]");
+
+ markets.forEach((name,i)=>{
+  const isInactive=inactive.includes(name);
+  if(isInactive && !deleteMode) return;
+
+  const color=colors[i % colors.length];
+  const card=document.createElement("div");
+  card.className="market-card";
+  card.style.border="2px solid "+color;
+
+  if(!deleteMode){
+   card.style.cursor="pointer";
+   card.onclick=()=>{
+    if(name==="Sridevi Day"){
+     location.href="sridevi_day_result.html";
+    }else{
+     location.href="market_hishob.html?market="+encodeURIComponent(name);
+    }
+   };
+  }
+
+  const number=document.createElement("div");
+  number.className="number-panel";
+  number.style.background=color;
+  number.innerHTML='<div class="number">'+String(i+1).padStart(2,"0")+'</div>';
+
+  const info=document.createElement("div");
+  info.className="info-panel";
+  const label=document.createElement("span");
+  label.className="market-name";
+  label.style.color=color;
+  label.textContent=name.toUpperCase();
+  info.appendChild(label);
+
+  if(deleteMode){
+   const action=document.createElement("button");
+   action.textContent=isInactive ? "ACTIVE" : "DEACTIVE";
+   action.style.cssText="display:block;margin:5px auto;padding:5px 10px;border:0;border-radius:6px;background:"+(isInactive?"#168447":"#c62828")+";color:white;font-size:11px;font-weight:bold;";
+   action.onclick=(e)=>{
+    e.stopPropagation();
+    let list=JSON.parse(localStorage.getItem("oneDayHishobInactiveMarkets") || "[]");
+    if(isInactive){
+     list=list.filter(x=>x!==name);
+    }else{
+     if(!confirm('"'+name+'" कार्ड DEACTIVE करायचे का?')) return;
+     if(!list.includes(name)) list.push(name);
+    }
+    localStorage.setItem("oneDayHishobInactiveMarkets",JSON.stringify(list));
+    renderMarkets();
+   };
+   info.appendChild(action);
+
+   const edit=document.createElement("button");
+   edit.textContent="EDIT";
+   edit.style.cssText="display:block;margin:5px auto;padding:5px 14px;border:0;border-radius:6px;background:#245caa;color:white;font-size:11px;font-weight:bold;";
+   edit.onclick=(e)=>{
+    e.stopPropagation();
+    const value=prompt("नवीन मार्केटचे नाव टाका:",name);
+    if(value===null || !value.trim()) return;
+    const clean=value.trim();
+    if(clean.toLowerCase()===name.toLowerCase()) return;
+    if(markets.some(x=>x.toLowerCase()===clean.toLowerCase())){
+     alert("हे मार्केट आधीपासून आहे.");
+     return;
+    }
+    if(!renameMarketData(name,clean)) return;
+    markets[i]=clean;
+    const updated=JSON.parse(localStorage.getItem("oneDayHishobInactiveMarkets") || "[]");
+    const pos=updated.indexOf(name);
+    if(pos!==-1) updated[pos]=clean;
+    localStorage.setItem("oneDayHishobInactiveMarkets",JSON.stringify(updated));
+    saveMarkets();
+    renderMarkets();
+   };
+   info.appendChild(edit);
+  }
+
+  card.appendChild(number);
+  card.appendChild(info);
+  grid.appendChild(card);
+ });
+}
+
+function addMarket(){
+ const name=prompt("नवीन मार्केटचे नाव टाका:");
+ if(!name || !name.trim()) return;
+ const clean=name.trim();
+ if(markets.some(x=>x.toLowerCase()===clean.toLowerCase())){
+  alert("हे मार्केट आधीपासून आहे.");
+  return;
+ }
+ markets.push(clean);
+ saveMarkets();
+ renderMarkets();
+}
+
+function toggleDeleteMode(){
+ deleteMode=!deleteMode;
+ const btn=document.getElementById("deleteModeBtn");
+ btn.textContent=deleteMode ? "✕ पूर्ण झाले" : "－ कार्ड कमी करा";
+ renderMarkets();
+}
+
+renderMarkets();
+</script>
+
+
+</body>
+</html>
