@@ -442,7 +442,7 @@ showDate(dateInput.value);
 
 async function getStoredMarketResult(date,market){
  try{
-  const response=await fetch("/market_results.json",{cache:"no-store"});
+  const response=await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results",{cache:"no-store"});
   if(!response.ok)return "";
   const data=await response.json();
   const sourceDate=data.updated_at?data.updated_at.slice(0,10):"";
@@ -619,7 +619,7 @@ function pkWinPayout(kind,points){
 async function pkCalculateWinning(date,sourceTransactions){
  const resultData={markets:{},history:{},updated_at:""};
  try{
-  const response=await fetch("/market_results.json",{cache:"no-store"});
+  const response=await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results",{cache:"no-store"});
   if(response.ok){
    const data=await response.json();
    resultData.markets=data.markets||{};
@@ -1595,7 +1595,7 @@ function sdPayout(kind,points){
 async function sdGetResult(date){
  const key=date+'|Sridevi Day';
  try{const manual=typeof savedResults!=='undefined'?savedResults[key]:null;if(manual&&manual.manual&&manual.value)return {result:String(manual.value),status:'VERIFIED'};}catch(e){}
- try{const res=await fetch('/market_results.json',{cache:'no-store'});if(!res.ok)return null;const data=await res.json();let item=null;if(String(data.updated_at||'').slice(0,10)===date)item=(data.markets||{})['Sridevi Day'];else item=((data.history||{})[date]||{})['Sridevi Day'];if(!item||(item.result_date!==date&&item.result_date!==date.slice(5,7)+'-'+date.slice(8,10))||!['VERIFIED','OPEN_VERIFIED'].includes(item.status)||!item.result||item.result==='NOT VERIFIED')return null;return item;}catch(e){console.log('Sridevi winning result error',e);return null;}
+ try{const res=await fetch('https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results',{cache:'no-store'});if(!res.ok)return null;const data=await res.json();let item=null;if(String(data.updated_at||'').slice(0,10)===date)item=(data.markets||{})['Sridevi Day'];else item=((data.history||{})[date]||{})['Sridevi Day'];if(!item||(item.result_date!==date&&item.result_date!==date.slice(5,7)+'-'+date.slice(8,10))||!['VERIFIED','OPEN_VERIFIED'].includes(item.status)||!item.result||item.result==='NOT VERIFIED')return null;return item;}catch(e){console.log('Sridevi winning result error',e);return null;}
 }
 async function sdCalculateWinning(){
  const date=sdDate(),type=sdCurrentType;
