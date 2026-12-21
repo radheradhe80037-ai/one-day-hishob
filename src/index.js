@@ -15,6 +15,7 @@ function corsJson(data, init = {}) {
 }
 
 const RESULT_URL = "https://sattamatkaopen.com/";
+const MAIN_BAZAR_RESULT_URL = "https://sattamatkaopen.com/main-bazar-matka-result-today";
 const TIME_URL = "https://mama567.com/satta-matka-live-result";
 
 const MARKETS = [
@@ -140,6 +141,33 @@ function parseResultPage(html) {
   return found;
 }
 
+
+function parseMainBazarPage(html) {
+  const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || [];
+
+  for (const row of rows) {
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)];
+    if (cells.length < 3) continue;
+
+    const dateText = cleanText(cells[0][1]);
+    const resultText = cleanText(cells[2][1]);
+    const dateMatch = dateText.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    const full = resultText.match(/\b\d{3}-\d{2}-\d{3}\b/);
+
+    if (!dateMatch || !full) continue;
+
+    const resultDate = `${dateMatch[3]}-${dateMatch[2].padStart(2, "0")}-${dateMatch[1].padStart(2, "0")}`;
+
+    return {
+      result: full[0],
+      status: "VERIFIED",
+      result_date: resultDate
+    };
+  }
+
+  return null;
+}
+
 function parseTimePage(html) {
   const found = {};
   const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || [];
@@ -148,6 +176,10 @@ function parseTimePage(html) {
     const text = cleanText(row).toUpperCase();
 
     for (const market of MARKETS) {
+      // SRIDEVI NIGHT must never be matched as Sridevi Day.
+      if (market === "Sridevi Day" && /\bSRIDEVI\s+NIGHT\b/i.test(text)) continue;
+      if (market === "Kalyan Day" && /\bKALYAN\s+NIGHT\b/i.test(text)) continue;
+
       const aliases = ALIASES[market] || [];
 
       if (!aliases.some(alias => {
@@ -243,13 +275,15 @@ async function fetchPage(url) {
 }
 
 async function updateResults(env) {
-  const [resultHtml, timeHtml] = await Promise.all([
+  const [resultHtml, timeHtml, mainBazarHtml] = await Promise.all([
     fetchPage(RESULT_URL),
-    fetchPage(TIME_URL)
+    fetchPage(TIME_URL),
+    fetchPage(MAIN_BAZAR_RESULT_URL)
   ]);
 
   const parsedResults = parseResultPage(resultHtml);
   const parsedTimes = parseTimePage(timeHtml);
+  const parsedMainBazar = parseMainBazarPage(mainBazarHtml);
 
   const { date, stamp } = indiaDateTime();
   const data = await readCurrentData(env);
@@ -258,6 +292,28 @@ async function updateResults(env) {
   const oldMarkets = data.markets || {};
   const todayHistory = history[date] || {};
   const results = {};
+
+  // Main Bazar चा पूर्ण निकाल त्याच्या मूळ तारखेच्या इतिहासात सेव्ह करा.
+  if (parsedMainBazar && parsedMainBazar.result_date) {
+    const mainDate = parsedMainBazar.result_date;
+    if (!isMarketClosedOnDate(mainDate, "Main Bazar")) {
+      if (mainDate === date) {
+        parsedResults["Main Bazar"] = parsedMainBazar;
+      } else {
+        const mainDayHistory = history[mainDate] || {};
+        mainDayHistory["Main Bazar"] = {
+          ...(mainDayHistory["Main Bazar"] || {}),
+          market: "Main Bazar",
+          result: parsedMainBazar.result,
+          status: "VERIFIED",
+          result_date: mainDate,
+          source: "MAIN_BAZAR_RESULT_PAGE",
+          updated_at: stamp
+        };
+        history[mainDate] = mainDayHistory;
+      }
+    }
+  }
 
   for (const name of MARKETS) {
     const old = todayHistory[name] || {};
@@ -273,7 +329,7 @@ async function updateResults(env) {
       status = "CLOSED";
     }
     const validNewResult = !marketClosed && newResult &&
-      newResult.result_date === todayResultDate;
+      (newResult.result_date === todayResultDate || newResult.result_date === date);
 
     // WhatsApp ने दुरुस्त केलेला निकाल Live Result पेक्षा सुरक्षित ठेवा.
     const whatsappCorrected = !marketClosed &&
