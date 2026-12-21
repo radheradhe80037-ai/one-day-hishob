@@ -987,18 +987,20 @@ function ledgerKey(i,date){return i+"|"+date;}
 function openLedger(i){
  const c=customers[i];
  if(!c){alert("ग्राहक सापडला नाही.");return;}
- const url="customer_detail.html?name="+encodeURIComponent(c.name)
-   +"&phone="+encodeURIComponent(c.phone)
-   +"&id="+encodeURIComponent(c.phone);
- window.location.href=url;
+ selectedCustomer=i;
+ document.getElementById("detailName").textContent=c.name+" — हिशोब";
+ document.getElementById("detailPhone").textContent=c.phone;
+ document.getElementById("ledgerDate").value=today();
+ document.getElementById("detailModal").style.display="flex";
+ loadLedgerFields();
 }
 function loadLedgerFields(){
  const d=document.getElementById("ledgerDate").value||today();
  const x=ledgers[ledgerKey(selectedCustomer,d)]||{};
- businessAmount.value=x.business??"";
- winningAmount.value=x.winning??"";
- phonepeAmount.value=x.phonepe??"";
- previousAmount.value=x.previous??"";
+ document.getElementById("businessAmount").value=x.business??"";
+ document.getElementById("winningAmount").value=x.winning??"";
+ document.getElementById("phonepeAmount").value=x.phonepe??"";
+ document.getElementById("previousAmount").value=x.previous??"";
  updateSummary(x);
 }
 document.getElementById("ledgerDate").addEventListener("change",loadLedgerFields);
