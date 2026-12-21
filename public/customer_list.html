@@ -625,6 +625,7 @@ header {
  <h2>📊 मार्केट निकाल (Send Result to Customers)</h2>
  <div class="muted">प्रत्येक मार्केटचा निकाल तपासून संबंधित ग्राहकांना WhatsApp मेसेज पाठवा.</div>
  <button class="gold" onclick="loadResults()">↻ REFRESH ALL RESULTS</button>
+ <div id="lastResultsUpdate" class="muted">शेवटचे अपडेट: तपासत आहे...</div>
  <div class="tablewrap">
  <table>
   <thead><tr><th>No.</th><th>मार्केट नाव</th><th>रिजल्ट</th><th>SEND RESULT</th></tr></thead>
@@ -1047,6 +1048,8 @@ async function loadResults(){
   }catch(e){results[m]="—";}
   cell.textContent=results[m];
  }
+ const stamp=document.getElementById("lastResultsUpdate");
+ if(stamp) stamp.textContent="शेवटचे अपडेट: "+new Date().toLocaleTimeString("en-IN");
 }
 function openSend(i){
  const market=markets[i],result=results[market];
