@@ -1072,6 +1072,8 @@ function showWeekly(){
 }
 function showRules(){alert("मार्केट नियम पुढील टप्प्यात जोडता येतील.");}
 renderCustomers();renderMarkets();
+loadResults();
+setInterval(loadResults,60000);
 </script>
 
 <script id="matching-button-border-script">
