@@ -987,12 +987,10 @@ function ledgerKey(i,date){return i+"|"+date;}
 function openLedger(i){
  const c=customers[i];
  if(!c){alert("ग्राहक सापडला नाही.");return;}
- selectedCustomer=i;
- document.getElementById("detailName").textContent=c.name+" — हिशोब";
- document.getElementById("detailPhone").textContent=c.phone;
- document.getElementById("ledgerDate").value=today();
- document.getElementById("detailModal").style.display="flex";
- loadLedgerFields();
+ const url="customer_detail.html?name="+encodeURIComponent(c.name)
+   +"&phone="+encodeURIComponent(c.phone)
+   +"&id="+encodeURIComponent(c.phone);
+ window.location.href=url;
 }
 function loadLedgerFields(){
  const d=document.getElementById("ledgerDate").value||today();
