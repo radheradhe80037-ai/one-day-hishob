@@ -956,30 +956,16 @@ function editOrSaveResult(){
 
 async function getStoredMarketResult(date,market){
  try{
-  const response=await fetch("/market_results.json",{cache:"no-store"});
+  const response=await fetch("https://one-day-hishob-api.radheradhe80037.workers.dev/api/market-results?_="+Date.now(),{cache:"no-store"});
   if(!response.ok)return "";
   const data=await response.json();
-  const sourceDate=data.updated_at ? data.updated_at.slice(0,10) : "";
-
-  // आजच्या तारखेसाठी फक्त नवीन VERIFIED निकाल दाखवा.
-  if(sourceDate===date){
-   const current=data.markets && data.markets[market];
-   if(current &&
-      (current.status==="VERIFIED" || current.status==="OPEN_VERIFIED") &&
-      current.result && current.result!=="NOT VERIFIED"){
-    return current.result;
-   }
-   return "";
-  }
-
-  // जुन्या तारखांसाठी इतिहासातील निकाल वापरा.
-  const old=data.history && data.history[date] && data.history[date][market];
-  if(old && old.result)return old.result;
-
+  const today=data.updated_at && data.updated_at.slice(0,10)===date;
+  const item=today ? data.markets?.[market] : data.history?.[date]?.[market];
+  if(item && ["VERIFIED","OPEN_VERIFIED"].includes(item.status) &&
+     item.result && item.result!=="NOT VERIFIED") return item.result;
  }catch(e){console.log("Stored result read error:",e);}
  return "";
 }
-
 let liveRequestNumber=0;
 
 async function showResults(){
