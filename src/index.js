@@ -616,7 +616,7 @@ ${source || "कोड दिलेला नाही."}
 6. अनिश्चितता किंवा आवश्यक माहिती स्पष्टपणे नमूद करा.`;
 
       try {
-        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
           prompt,
           max_tokens: 1800
         });
