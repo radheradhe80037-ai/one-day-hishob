@@ -316,7 +316,7 @@ async function updateResults(env) {
   }
 
   for (const name of MARKETS) {
-    const old = todayHistory[name] || {};
+    const old = { ...(todayHistory[name] || {}), ...(oldMarkets[name] || {}) };
     const newResult = parsedResults[name];
 
     let result = "NOT VERIFIED";
@@ -565,12 +565,70 @@ export default {
         data.history[date] = target;
       }
 
+            if (isCurrent) data.updated_at = stamp;
       await saveData(env, data, stamp);
       return corsJson({
         success: true,
         date,
         corrected: body.approved.length
       });
+    }
+
+    if (url.pathname === "/api/ai-rule" && request.method === "POST") {
+      const auth = request.headers.get("Authorization") || "";
+      if (!env.AI_RULE_TOKEN || auth !== `Bearer ${env.AI_RULE_TOKEN}`) {
+        return corsJson({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (!env.AI) {
+        return corsJson({ error: "Workers AI binding unavailable" }, { status: 503 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch (_) {
+        return corsJson({ error: "Invalid JSON" }, { status: 400 });
+      }
+
+      const page = String(body.page || "").slice(0, 120);
+      const issue = String(body.issue || "").trim();
+      const source = String(body.source || "").slice(0, 12000);
+
+      if (!issue || issue.length > 4000) {
+        return corsJson({ error: "Issue is required and must be under 4000 characters" }, { status: 400 });
+      }
+
+      const prompt = `तुम्ही एका विद्यमान Hishob वेब अॅपचे अनुभवी JavaScript कोड विश्लेषक आहात.
+पेज: ${page || "माहिती दिलेली नाही"}
+
+वापरकर्त्याने सांगितलेली समस्या:
+${issue}
+
+संबंधित उपलब्ध कोड:
+${source || "कोड दिलेला नाही."}
+
+सूचना:
+1. फक्त दिलेल्या कोड आणि समस्येवर आधारित विश्लेषण करा. कोड उपलब्ध नसेल तर तसे स्पष्ट सांगा.
+2. विद्यमान व्यवहार, गणित, डेटा, इतर पेज आणि नियम सुरक्षित ठेवण्याला प्राधान्य द्या.
+3. कारण, संबंधित जागा आणि सुचवलेली दुरुस्ती मराठीत समजावून सांगा.
+4. आवश्यक असल्यास पूर्ण अचूक patch द्या; अंदाजाने कोड बनवू नका.
+5. कोणताही बदल स्वतः लागू करू नका. वापरकर्त्याची स्पष्ट मंजुरी आवश्यक आहे.
+6. अनिश्चितता किंवा आवश्यक माहिती स्पष्टपणे नमूद करा.`;
+
+      try {
+        const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          prompt,
+          max_tokens: 1800
+        });
+        const answer = result?.response || result?.result || "";
+        if (!answer) {
+          return corsJson({ error: "AI returned an empty response" }, { status: 502 });
+        }
+        return corsJson({ success: true, page, answer });
+      } catch (error) {
+        console.error("AI RULE ERROR:", error);
+        return corsJson({ error: "AI request failed" }, { status: 502 });
+      }
     }
 
     if (url.pathname === "/api/live-result") {
