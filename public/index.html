@@ -571,18 +571,22 @@ header{
 
 
 
-<div id="weeklyRulesModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:100000;align-items:center;justify-content:center;padding:12px;">
- <div style="background:white;color:#222;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:15px;padding:16px;">
-  <h2>📅 WEEKLY MARKET STATUS
-   <button onclick="closeWeekly()" style="float:right;">✕</button>
-  </h2>
-  <p>ज्या वाराला टिक कराल त्या दिवशी मार्केट बंद राहील.</p>
-  <div id="weeklyRulesStatus">नियम लोड होत आहेत...</div>
+
+<div id="weeklyRulesModal" style="display:none;position:fixed;inset:0;background:#000d;z-index:100000;align-items:center;justify-content:center;padding:14px;">
+ <div style="background:#080808;color:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border:1px solid #292929;border-radius:22px;padding:20px;">
+  <h2 style="margin:0 0 18px">📅 WEEKLY MARKET RULES <button onclick="closeWeekly()" style="float:right">✕</button></h2>
+  <h3>सर्व 14 मार्केटची यादी</h3>
+  <p style="color:#aaa">मार्केट निवडल्यानंतर त्याचे आठवड्याचे बंद दिवस दिसतील.</p>
+  <label style="display:block;margin:18px 0 8px">मार्केट निवडा</label>
+  <select id="weeklyMarketSelect" onchange="renderWeeklyMarket()" style="width:100%;padding:14px;border-radius:28px;background:#111;color:white;border:1px solid #555;font-size:18px">
+   <option>Sridevi Day</option><option>Time Bazar</option><option>Madhur Day</option><option>Milan Day</option><option>Rajdhani Day</option><option>Supreme Day</option><option>Kalyan Day</option><option>Sridevi Night</option><option>Madhur Night</option><option>Supreme Night</option><option>Milan Night</option><option>Rajdhani Night</option><option>Kalyan Night</option><option>Main Bazar</option>
+  </select>
+  <h3 style="margin-top:22px">कोणत्या दिवशी CLOSED दाखवायचे?</h3>
   <div id="weeklyRulesList"></div>
-  <button onclick="saveWeeklyRules()" style="width:100%;padding:13px;margin-top:12px;">💾 बंद दिवस सेव्ह करा</button>
+  <div id="weeklyRulesStatus" style="color:#aaa;margin:14px 0">नियम लोड होत आहेत...</div>
+  <button onclick="saveWeeklyRules()" style="width:100%;padding:15px;border:0;border-radius:14px;background:#087b4b;color:white;font-size:18px;font-weight:bold">💾 नियम सेव्ह करा</button>
  </div>
 </div>
-
 <div class="stats">
  <div class="stat"><span>👥 एकूण ग्राहक</span><b id="customerCount">0</b></div>
  <div class="stat"><span>📨 आज पाठवले</span><b id="sentCount">0</b></div>
@@ -1355,57 +1359,61 @@ function sendMarketTo(phone,encoded){
 }
 
 
-const WEEKLY_MARKETS = [
- "Sridevi Day","Time Bazar","Madhur Day","Milan Day","Rajdhani Day",
- "Supreme Day","Kalyan Day","Sridevi Night","Madhur Night",
- "Supreme Night","Milan Night","Rajdhani Night","Kalyan Night","Main Bazar"
-];
-const WEEKLY_DAYS = ["रविवार","सोमवार","मंगळवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"];
+
+async 
+const WEEKLY_MARKETS = ["Sridevi Day","Time Bazar","Madhur Day","Milan Day","Rajdhani Day","Supreme Day","Kalyan Day","Sridevi Night","Madhur Night","Supreme Night","Milan Night","Rajdhani Night","Kalyan Night","Main Bazar"];
+const WEEKLY_DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const WEEKLY_API = "https://one-day-hishob-api.radheradhe80037.workers.dev/api/weekly-rules";
+let weeklyRulesCache = {};
+let weeklySelectedMarket = WEEKLY_MARKETS[0];
 
 async function showWeekly(){
  const modal=document.getElementById("weeklyRulesModal");
  const status=document.getElementById("weeklyRulesStatus");
- const list=document.getElementById("weeklyRulesList");
  modal.style.display="flex";
  status.textContent="नियम लोड होत आहेत...";
- list.innerHTML="";
  try{
   const res=await fetch(WEEKLY_API,{cache:"no-store"});
   if(!res.ok) throw new Error("HTTP "+res.status);
-  const rules=await res.json();
-  list.innerHTML=WEEKLY_MARKETS.map((market,i)=>{
-   const open=Array.isArray(rules[market])?rules[market]:[0,1,2,3,4,5,6];
-   return `<div style="border:1px solid #ddd;border-radius:9px;padding:10px;margin:9px 0">
-    <b>${i+1}. ${market}</b>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
-     ${WEEKLY_DAYS.map((day,n)=>`<label style="font-size:13px"><input type="checkbox" class="weeklyClosed" data-market="${market}" value="${n}" ${open.includes(n)?"":"checked"}> ${day}</label>`).join("")}
-    </div>
-   </div>`;
-  }).join("");
-  status.textContent="बंद ठेवायचे वार निवडा.";
+  weeklyRulesCache=await res.json();
+  weeklySelectedMarket=document.getElementById("weeklyMarketSelect")?.value || WEEKLY_MARKETS[0];
+  renderWeeklyMarket();
+  status.textContent="मार्केट निवडल्यानंतर बंद दिवस निवडा.";
  }catch(e){status.textContent="नियम लोड झाले नाहीत: "+e.message;}
+}
+function renderWeeklyMarket(){
+ const select=document.getElementById("weeklyMarketSelect");
+ const list=document.getElementById("weeklyRulesList");
+ if(!select || !list)return;
+ weeklySelectedMarket=select.value;
+ const open=Array.isArray(weeklyRulesCache[weeklySelectedMarket])?weeklyRulesCache[weeklySelectedMarket]:[0,1,2,3,4,5,6];
+ list.innerHTML=WEEKLY_DAYS.map((day,n)=>`
+  <label style="display:flex;align-items:center;gap:12px;padding:10px 2px;font-size:18px">
+   <input type="checkbox" class="weeklyClosed" value="${n}" ${open.includes(n)?"":"checked"} style="width:22px;height:22px">
+   <span>${day}</span>
+  </label>`).join("")+
+  `<p style="color:#999;font-size:14px">निवडलेले दिवस CLOSED; बाकीचे दिवस OPEN.</p>
+   <div style="display:inline-block;background:#063b20;color:#00d477;border-radius:20px;padding:5px 12px;font-size:14px">सध्याची निवड: ${WEEKLY_DAYS.filter((d,n)=>!open.includes(n)).join(", ") || "एकही बंद दिवस नाही"}</div>`;
 }
 function closeWeekly(){document.getElementById("weeklyRulesModal").style.display="none";}
 async function saveWeeklyRules(){
  const status=document.getElementById("weeklyRulesStatus");
  let token=localStorage.getItem("resultCorrectionToken")||"";
- if(!token){token=prompt("Correction Token एकदाच टाका:");if(!token||!token.trim())return;token=token.trim();}
+ if(!token){token=prompt("Correction Token टाका:");if(!token||!token.trim())return;token=token.trim();}
+ const closed=[...document.querySelectorAll(".weeklyClosed:checked")].map(x=>Number(x.value));
+ weeklyRulesCache[weeklySelectedMarket]=[0,1,2,3,4,5,6].filter(d=>!closed.includes(d));
  const rules={};
- for(const market of WEEKLY_MARKETS){
-  const closed=[...document.querySelectorAll(".weeklyClosed")]
-   .filter(x=>x.dataset.market===market&&x.checked).map(x=>Number(x.value));
-  rules[market]=[0,1,2,3,4,5,6].filter(day=>!closed.includes(day));
- }
- if(!confirm("निवडलेले बंद दिवस सेव्ह करायचे का?"))return;
+ for(const market of WEEKLY_MARKETS) rules[market]=weeklyRulesCache[market]||[0,1,2,3,4,5,6];
+ if(!confirm("सर्व 14 मार्केटचे Weekly Rules सेव्ह करायचे का?"))return;
  status.textContent="सेव्ह होत आहे...";
  try{
   const res=await fetch(WEEKLY_API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({rules})});
   const data=await res.json();
   if(!res.ok)throw new Error(data.error||"HTTP "+res.status);
   localStorage.setItem("resultCorrectionToken",token);
-  status.textContent="सर्व 14 मार्केटचे नियम सेव्ह झाले.";
-  alert("साप्ताहिक नियम सेव्ह झाले.");
+  status.textContent="नियम यशस्वीपणे सेव्ह झाले.";
+  alert("Weekly Rules सेव्ह झाले.");
+  renderWeeklyMarket();
  }catch(e){status.textContent="सेव्ह झाले नाही: "+e.message;}
 }
 
