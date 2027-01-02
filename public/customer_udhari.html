@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ग्राहकांची उधारी</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:12px;
+ font-family:Arial,sans-serif;
+ color:#173f32;
+ background:linear-gradient(145deg,#f5faf5,#e6f2e9,#dceee3);
+ min-height:100vh;
+}
+header{
+ display:grid;
+ grid-template-columns:48px auto 1fr;
+ align-items:center;
+ gap:8px;
+ padding:13px 10px;
+ border-radius:20px;
+ background:linear-gradient(135deg,#1769aa,#123d78);
+ box-shadow:0 8px 20px #123d7833;
+}
+h1{
+ color:white;
+ font-size:19px;
+ text-align:center;
+ margin:0;
+}
+.head-btn{
+ width:43px;height:43px;
+ border:1px solid white;
+ border-radius:50%;
+ background:white;
+ color:#174b83;
+ font-size:25px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.date-panel{
+ margin-top:16px;
+ padding:20px 12px;
+ border:1px solid white;
+ border-radius:20px;
+ background:linear-gradient(145deg,#fff,#edf7ef);
+ box-shadow:0 8px 18px #23583c22;
+ text-align:center;
+}
+.date-label{font-size:14px;color:#527663;font-weight:bold}
+.date-row{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:12px;
+ margin-top:10px;
+}
+#dateText{
+ font-size:25px;
+ font-weight: bold;
+ color:#1769aa;
+}
+.calendar-btn{
+ width:43px;height:43px;
+ border:0;border-radius:12px;
+ background:#1769aa;color:white;
+ font-size:22px;cursor:pointer;
+}
+#datePicker{display:none}
+</style>
+</head>
+<body>
+
+<header style="display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:6px">
+ <button class="head-btn" onclick="history.back()" aria-label="मागे">‹</button>
+ <h1>ग्राहकांची उधारी</h1>
+ <div class="date-row" style="margin:0;justify-content:flex-end;gap:5px">
+  <div id="dateText" style="font-size:13px;color:white;font-weight:bold;white-space:nowrap"></div>
+  <button class="calendar-btn" onclick="openDatePicker()" aria-label="तारीख बदला">▦</button>
+ </div>
+ <input type="date" id="datePicker">
+</header>
+
+<script>
+const picker=document.getElementById('datePicker');
+const saved=localStorage.getItem('customerUdhariSelectedDate');
+picker.value=saved||new Date().toLocaleDateString('en-CA');
+
+function showDate(){
+ const d=new Date(picker.value+'T12:00:00');
+ document.getElementById('dateText').textContent=
+  d.toLocaleDateString('en-IN');
+}
+function openDatePicker(){
+ try{
+  if(picker.showPicker) picker.showPicker();
+  else picker.click();
+ }catch(e){picker.click();}
+}
+picker.addEventListener('change',function(){
+ if(this.value){
+  localStorage.setItem('customerUdhariSelectedDate',this.value);
+  showDate();
+  renderUdhari();
+ }
+});
+showDate();
+</script>
+
+
+<style>
+.udhari-panel{margin-top:15px;padding:15px;border-radius:18px;background:white;box-shadow:0 6px 16px #23583c18}
+.udhari-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:13px 5px;border-bottom:1px solid #dceee3}
+.udhari-serial{font-weight:bold;color:#1769aa;text-align:center}
+.udhari-heading{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;padding:10px 5px;background:#edf7ef;font-weight:bold;border-radius:9px}
+.udhari-name{font-weight:bold;font-size:16px}
+.udhari-amount{font-weight:bold;color:#16834a;font-size:17px;white-space:nowrap}
+.udhari-total{display:flex;justify-content:space-between;padding:16px 5px;font-weight:bold;color:#176346}
+</style>
+<section class="udhari-panel">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+ <h2 style="margin:0;color:#176346;font-size:17px">📒 बाकी असलेले ग्राहक</h2>
+ <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:bold;color:#176346">
+  मागील उधारी -
+  <input id="previousUdhariTotal" type="number" inputmode="decimal" value="0"
+   style="width:105px;padding:8px;border:1px solid #9ab9a5;border-radius:8px;background:#f0f8f1;color:#176346;font-weight:bold;text-align:right">
+ </label>
+</div>
+ <div id="udhariList"></div>
+ <div class="udhari-total">
+  <span>एकूण बाकी</span><span id="udhariTotal">₹0</span>
+ </div>
+ <div id="udhariActions" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+  <button onclick="previewUdhari()" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1769aa;color:white;font-weight:bold">👁 PREVIEW</button>
+  <button onclick="shareUdhari()" style="flex:1;padding:12px;border:0;border-radius:10px;background:#16834a;color:white;font-weight:bold">📲 WhatsApp SHARE</button>
+  <button onclick="copyUdhari()" style="flex:1;padding:12px;border:0;border-radius:10px;background:#555;color:white;font-weight:bold">📋 COPY</button>
+ </div>
+ <div id="udhariPreview" style="display:none;margin-top:12px;padding:20px 15px;border-radius:22px;background:#07543d;color:#f4fff9;white-space:pre-wrap;line-height:1.65;font-size:19px;font-weight:500;overflow-wrap:anywhere;box-shadow:0 5px 18px #0003"></div>
+</section>
+<script>
+let udhariRows=[],udhariTotalAmount=0;
+function renderUdhari(){
+ const customers=JSON.parse(localStorage.getItem("pkCustomers")||"[]");
+ const selectedDate=document.getElementById("datePicker").value;
+ const list=document.getElementById("udhariList");
+ let rows=[],total=0,previousTotal=0;
+
+ customers.forEach(c=>{
+  const phone=String(c.phone||"").replace(/\D/g,"");
+  if(!phone)return;
+
+  let all={};
+  try{
+   all=JSON.parse(localStorage.getItem("customerHishobSettlement_"+phone)||"{}");
+  }catch(e){all={};}
+
+  let balance=0,label="";
+  const todayData=all[selectedDate];
+
+  if(todayData &&
+     (todayData.hishobSent || todayData.closingBalanceIsFinal ||
+      todayData.closingBalanceManual) &&
+     todayData.closingBalance!==null &&
+     todayData.closingBalance!==undefined &&
+     todayData.closingBalance!==""){
+   balance=Number(todayData.closingBalance)||0;
+  label="आज मला घेणे";
+ }else if(todayData && Number(todayData.previousReceivable)>0){
+  balance=Number(todayData.previousReceivable)||0;
+  label="मागील बाकी होते";
+ }else{
+   const dates=Object.keys(all).filter(d=>
+    d<selectedDate &&
+    all[d] &&
+    (all[d].hishobSent || all[d].closingBalanceIsFinal ||
+     all[d].closingBalanceManual) &&
+    all[d].closingBalance!==null &&
+    all[d].closingBalance!==undefined &&
+    all[d].closingBalance!=="" &&
+    Number.isFinite(Number(all[d].closingBalance))
+   ).sort();
+
+   if(dates.length){
+    balance=Number(all[dates[dates.length-1]].closingBalance)||0;
+    label="मागील बाकी होते";
+   }
+  }
+
+  if(balance>0){
+   rows.push({name:c.name,amount:balance,label});
+   total+=balance;
+  }
+  if(label==="मागील बाकी होते" || label==="आज मला घेणे"){
+   previousTotal+=balance;
+  }
+ });
+
+ udhariRows=rows;
+ udhariTotalAmount=total;
+ localStorage.setItem("customerUdhariCurrentTotal",String(total));
+ list.innerHTML=rows.length?
+  '<div class="udhari-heading"><span>अ.क्र.</span><span>ग्राहकाचे नाव</span><span>उधारी</span></div>'+
+  rows.map((c,i)=>
+  '<div class="udhari-row"><span class="udhari-serial">'+(i+1)+'</span><div><div class="udhari-name">'+
+  escapeUdhari(c.name)+'</div><small>'+c.label+'</small></div><span class="udhari-amount">₹'+
+  c.amount.toLocaleString("en-IN",{maximumFractionDigits:2})+
+  '</span></div>'
+ ).join(""):'<p style="text-align:center;color:#688575;padding:20px">सध्या कोणत्याही ग्राहकाकडे बाकी नाही.</p>';
+
+ document.getElementById("udhariTotal").textContent=
+  "₹"+total.toLocaleString("en-IN",{maximumFractionDigits:2});
+ const previousInput=document.getElementById("previousUdhariTotal");
+ const savedPrevious=localStorage.getItem("customerUdhariManualPreviousTotal");
+ previousInput.value=savedPrevious!==null?savedPrevious:previousTotal;
+ if(!previousInput.dataset.saveBound){
+  previousInput.addEventListener("input",function(){
+   localStorage.setItem("customerUdhariManualPreviousTotal",this.value);
+  });
+  previousInput.dataset.saveBound="1";
+ }
+}
+function escapeUdhari(value){
+ return String(value).replace(/[&<>"']/g,ch=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[ch]));
+}
+renderUdhari();
+
+function getUdhariMessage(){
+ let msg="";
+ udhariRows.forEach((c,i)=>{
+  msg+=(i+1)+" - "+c.name+" - "+
+   c.amount.toLocaleString("en-IN",{maximumFractionDigits:2})+"\n";
+ });
+ msg+="\nटोटल - "+
+  udhariTotalAmount.toLocaleString("en-IN",{maximumFractionDigits:2});
+ return msg;
+}
+function previewUdhari(){
+ const box=document.getElementById("udhariPreview");
+ box.textContent=getUdhariMessage();
+ box.style.display=box.style.display==="none"?"block":"none";
+}
+function shareUdhari(){
+ window.open("https://wa.me/?text="+encodeURIComponent(getUdhariMessage()),"_blank");
+}
+async function copyUdhari(){
+ const msg=getUdhariMessage();
+ try{
+  await navigator.clipboard.writeText(msg);
+  alert("उधारीचा हिशोब कॉपी झाला.");
+ }catch(e){
+  const t=document.createElement("textarea");
+  t.value=msg;
+  document.body.appendChild(t);
+  t.select();
+  document.execCommand("copy");
+  t.remove();
+  alert("उधारीचा हिशोब कॉपी झाला.");
+ }
+}
+</script>
+
+</body>
+</html>

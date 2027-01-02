@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PARTNER - साप्ताहिक हिशोब</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;color:#173f32;font-family:Arial,sans-serif;background:radial-gradient(circle at 5% 5%,#d9eee4,transparent 38%),radial-gradient(circle at 95% 95%,#d2e9dc,transparent 40%),linear-gradient(145deg,#f5faf5,#e6f2e9,#dceee3);background-attachment:fixed}
+header{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:10px;background:linear-gradient(135deg,#1769aa,#123d78);border:1px solid #8fc8ff;border-radius:22px;padding:14px 12px;box-shadow:0 9px 22px rgba(15,55,110,.25)}
+h1{font-size:21px;color:#fff;margin:0;text-align:center}
+.date-area{display:flex;align-items:center;gap:7px;color:#fff;font-size:15px;font-weight:bold}
+.date-area input{width:1px;height:1px;opacity:0;position:absolute}
+.date-btn{border:0;border-radius:0;padding:3px;background:transparent;color:#fff;font-size:21px;box-shadow:none;cursor:pointer}.back{border:1px solid #fff;border-radius:50%;width:43px;height:43px;background:#fff;color:#174b83;font-size:27px;font-weight:bold;box-shadow:0 4px 10px #001b3d55;cursor:pointer}
+.back{justify-self:start}
+.panel{margin-top:15px;padding:15px;border:1px solid white;border-radius:21px;background:linear-gradient(145deg,#fff,#edf7ef,#e2f0e6);box-shadow:0 8px 18px #23583c22}
+h2{font-size:19px;color:#176346;margin:0}
+</style>
+</head>
+<body>
+<header style="display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:8px;background:linear-gradient(135deg,#1769aa,#123d78);border:1px solid #8fc8ff;border-radius:22px;padding:14px 10px;box-shadow:0 9px 22px #123d7844">
+<button type="button" onclick="location.href='index.html'" aria-label="मागे" style="width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#c8ddf5);color:#174b83;font-size:29px;font-weight:bold;padding:0">‹</button>
+<div style="text-align:center;min-width:0">
+<h1 style="color:white;font-size:20px;margin:0">🤝 पार्टनर</h1>
+<div style="color:white;font-size:14px;font-weight:bold;margin-top:5px">साप्ताहिक हिशोब</div>
+</div>
+<div style="display:flex;align-items:center;gap:7px;color:white;font-weight:bold;font-size:14px">
+<span id="dateText"></span>
+<label for="datePicker" style="font-size:23px;cursor:pointer;color:white">📅</label>
+<input type="date" id="datePicker" style="position:absolute;width:1px;height:1px;opacity:0">
+</div>
+</header>
+<section class="panel" id="partnerTablePanel" style="overflow-x:auto">
+<h2 style="text-align:center;margin-bottom:14px;position:sticky;left:0">📊 साप्ताहिक हिशोब</h2>
+<table style="width:100%;min-width:850px;table-layout:fixed;border-collapse:collapse;text-align:center">
+<thead>
+<tr style="background:linear-gradient(135deg,#1769aa,#123d78);color:white">
+<th style="padding:13px 7px;border:1px solid #b8d3e8">दिनांक</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8">बेपार</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8">विनिंग</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8">फरक</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8">कमिशन</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8;white-space:nowrap;min-width:110px">जमा/नावे</th>
+<th style="padding:13px 7px;border:1px solid #b8d3e8"></th>
+</tr>
+</thead>
+<tbody id="partnerTableBody">
+<tr><td colspan="7" style="padding:16px;color:#668875;border:1px solid #d4e7da">हिशोबाची नोंद येथे दिसेल</td></tr>
+</tbody>
+</table>
+</section>
+<script>
+const picker=document.getElementById('datePicker');
+const saved=localStorage.getItem('partnerSelectedDate');
+picker.value=saved||new Date().toLocaleDateString('en-CA');
+function showDate(){document.getElementById('dateText').textContent=new Date(picker.value+'T00:00:00').toLocaleDateString('en-IN');}
+showDate();
+picker.addEventListener('change',function(){
+ if(this.value){localStorage.setItem('partnerSelectedDate',this.value);showDate();}
+});
+</script>
+
+<script>
+(function(){
+ const headerPicker=document.getElementById('datePicker');
+ const picker=document.createElement('input');
+ picker.type='date';
+ picker.id='partnerTableDatePicker';
+ picker.style.cssText='position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0';
+ document.body.appendChild(picker);
+ const body=document.getElementById('partnerTableBody');
+ if(!picker||!body)return;
+
+ function money(n){return (Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
+ function updateCalculations(){
+  let bt=0,wt=0,ct=0,nt=0;
+  const rows=Array.from(body.querySelectorAll('tr')).slice(0,7);
+  rows.forEach(function(row){
+   const b=Number(row.querySelector('input[placeholder="बेपार"]')?.value)||0;
+   const w=Number(row.querySelector('input[placeholder="विनिंग"]')?.value)||0;
+   const diff=b-w,commission=b*0.10,net=diff+commission;
+   row.children[3].textContent=(diff>0?'+':diff<0?'−':'')+money(Math.abs(diff));
+   row.children[3].style.color=diff<0?'#d62828':diff>0?'#16834a':'#176346';
+   row.children[4].textContent=money(commission);
+   row.children[5].textContent=(net<0?'ज-':net>0?'ना-':'')+money(Math.abs(net));
+   row.children[5].style.color=net<0?'#16834a':net>0?'#1769aa':'#176346';
+   bt+=b;wt+=w;ct+=commission;nt+=net;
+  });
+  const total=body.lastElementChild;
+  if(total && total.cells.length===7){
+   total.cells[1].textContent=money(bt);
+   total.cells[2].textContent=money(wt);
+   total.cells[3].textContent=(bt-wt>0?'+':bt-wt<0?'−':'')+money(Math.abs(bt-wt));
+   total.cells[3].style.color=bt-wt<0?'#d62828':'#16834a';
+   total.cells[4].textContent=money(ct);
+   total.cells[5].textContent=(nt<0?'ज-':nt>0?'ना-':'')+money(Math.abs(nt));
+   total.cells[5].style.color=nt<0?'#16834a':nt>0?'#1769aa':'#176346';
+  }
+ }
+ function render(){
+  if(!picker.value)return;
+  localStorage.setItem('partnerTableStartDate',picker.value);
+  const start=new Date(picker.value+'T12:00:00');
+  body.innerHTML='';
+  let beparTotal=0,winningTotal=0,commissionTotal=0,netTotal=0;
+
+  for(let i=0;i<7;i++){
+   const d=new Date(start); d.setDate(start.getDate()+i);
+   const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+   const iso=y+'-'+m+'-'+day;
+   const tr=document.createElement('tr');
+   const dateCell=document.createElement('td');
+   dateCell.style.cssText='padding:12px 7px;border:1px solid #d4e7da;font-weight:bold';
+   const dateBtn=document.createElement('button');
+   dateBtn.type='button';dateBtn.textContent=day+'/'+m+'/'+y;
+   dateBtn.style.cssText='display:block;width:100%;min-height:42px;background:#e8f3ec;color:#176346;border:1px solid #b8d8c5;border-radius:7px;box-shadow:none;padding:8px 3px;font-size:14px;font-weight:bold;cursor:pointer;touch-action:manipulation;position:relative;z-index:2';
+   dateBtn.removeAttribute('onclick');
+   dateBtn.disabled=(i!==0);
+   if(i===0){
+    dateBtn.onclick=function(){
+     try{if(picker.showPicker) picker.showPicker();else picker.click();}
+     catch(e){picker.click();}
+    };
+   }
+   dateCell.appendChild(dateBtn);
+   tr.appendChild(dateCell);
+
+   const b=Number(localStorage.getItem('partnerBepar_'+iso))||0;
+   const w=Number(localStorage.getItem('partnerWinning_'+iso))||0;
+   const diff=b-w,commission=b*0.10,net=diff+commission;
+   beparTotal+=b;winningTotal+=w;commissionTotal+=commission;netTotal+=net;
+
+   const values=[null,null,diff,commission,net,null];
+   for(let j=0;j<6;j++){
+    const td=document.createElement('td');
+    td.style.cssText='border:1px solid #d4e7da;padding:5px;text-align:center';
+    if(j===0||j===1){
+     const type=j===0?'Bepar':'Winning';
+     const input=document.createElement('input');
+     input.type='number';input.min='0';input.placeholder=j===0?'बेपार':'विनिंग';
+     input.value=localStorage.getItem('partner'+type+'_'+iso)||'';
+     input.style.cssText='width:100%;min-width:65px;padding:9px 3px;text-align:center;border:1px solid #b9d8c4;border-radius:8px;font-size:14px';
+     input.oninput=function(){
+      localStorage.setItem('partner'+type+'_'+iso,this.value);
+      updateCalculations();
+     };
+     td.appendChild(input);
+    }else if(j===2||j===3||j===4||j===5){
+     const amount=Number(values[j])||0;
+     const isDifference=(j===2||j===4);
+     td.textContent=j===4?(amount<0?'ज-':amount>0?'ना-':'')+money(Math.abs(amount)):isDifference?(amount>0?'+' : amount<0?'−':'')+money(Math.abs(amount)):money(amount);
+     td.style.fontWeight='bold';
+     td.style.color=j===4?(amount<0?'#16834a':amount>0?'#1769aa':'#176346'):isDifference?(amount<0?'#d62828':amount>0?'#16834a':'#176346'):'#176346';
+    }
+    tr.appendChild(td);
+   }
+   body.appendChild(tr);
+  }
+
+  const total=document.createElement('tr');
+  total.style.cssText='background:#dcefe5;font-weight:bold;color:#155b42';
+  total.innerHTML='<td style="padding:13px 7px;border:1px solid #b8d8c5">एकूण</td>'+
+   '<td style="border:1px solid #b8d8c5">'+money(beparTotal)+'</td>'+
+   '<td style="border:1px solid #b8d8c5">'+money(winningTotal)+'</td>'+
+   '<td style="border:1px solid #b8d8c5;color:'+(beparTotal-winningTotal<0?'#d62828':'#16834a')+'">'+(beparTotal-winningTotal>0?'+':beparTotal-winningTotal<0?'−':'')+money(Math.abs(beparTotal-winningTotal))+'</td>'+
+   '<td style="border:1px solid #b8d8c5">'+money(commissionTotal)+'</td>'+
+   '<td style="border:1px solid #b8d8c5;color:'+(netTotal<0?'#16834a':netTotal>0?'#1769aa':'#176346')+'">'+(netTotal<0?'ज-':netTotal>0?'ना-':'')+money(Math.abs(netTotal))+'</td>'+
+   '<td style="border:1px solid #b8d8c5"></td>';
+  body.appendChild(total);
+  const panel=body.closest('.panel');
+  if(panel) panel.scrollLeft=0;
+ }
+ picker.value=localStorage.getItem('partnerTableStartDate')||new Date().toLocaleDateString('en-CA');
+ picker.addEventListener('change',function(){
+  if(this.value){
+   localStorage.setItem('partnerTableStartDate',this.value);
+   render();
+  }
+ });
+ render();
+})();
+</script>
+
+<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:15px">
+<button type="button" onclick="showPartnerCommissionPreview()" style="background:#16834a;color:white;padding:11px 18px;border:0;border-radius:9px;font-weight:bold">साप्ताहिक हिशोब प्रिव्हीव्ह</button>
+<button type="button" onclick="showPartnerSettlementPreview()" style="background:#1769aa;color:white;padding:11px 18px;border:0;border-radius:9px;font-weight:bold">पार्टनर कमिशन प्रिव्हीव्ह</button>
+</div>
+
+<script>
+function makePartnerPreview(otherBepar=0){
+ const picker=document.getElementById('partnerTableDatePicker');
+ if(!picker || !picker.value) return '';
+ const start=new Date(picker.value+'T12:00:00');
+ const fmt=n=>Math.round(n).toLocaleString('en-IN');
+ let total=0;
+ const lines=['📊 साप्ताहिक पार्टनर हिशोब',''];
+ for(let i=0;i<7;i++){
+  const d=new Date(start);
+  d.setDate(start.getDate()+i);
+  const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const b=Number(localStorage.getItem('partnerBepar_'+iso))||0;
+  total+=b;
+  const day=String(d.getDate()).padStart(2,'0')+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  lines.push(day+'  ⇒  '+fmt(b));
+ }
+ const other=Math.max(0,Number(otherBepar)||0);
+ const remaining=Math.max(0,total-other);
+ const commission=remaining*0.10;
+ lines.push('');
+ lines.push('पूर्ण बेपार  ⇒  '+fmt(total));
+ lines.push('इतर बेपार   ⇒  '+fmt(other));
+ lines.push('उर्वरित बेपार ⇒  '+fmt(remaining));
+ lines.push('टोटल कमिशन  ⇒  '+fmt(commission));
+ lines.push('÷ 2 = '+fmt(Math.floor(commission/2))+'  ⇒  प्रति व्यक्ती');
+ return lines.join('\n');
+}
+function showPartnerPreview(){
+ const box=document.getElementById('partnerPreview');
+ box.innerHTML=
+  '<div style="display:flex;flex-direction:column;gap:10px">'+
+
+  '<button type="button" onclick="showPartnerSettlementPreview()" style="padding:13px;background:#1769aa;color:white;border:0;border-radius:9px;font-weight:bold">पार्टनर कमिशन</button>'+
+  '</div>';
+ box.style.display='block';
+}
+function showPartnerCommissionPreview(){
+ const old=document.getElementById('weeklyPartnerModal');
+ if(old) old.remove();
+
+ const details=makePartnerPreview(0);
+ if(!details){
+  alert('आधी तारीख निवडा.');
+  return;
+ }
+
+ const modal=document.createElement('div');
+ modal.id='weeklyPartnerModal';
+ modal.style.cssText='position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px';
+
+ modal.innerHTML=`
+ <div style="background:white;color:#173f32;width:100%;max-width:420px;max-height:85vh;overflow:auto;padding:18px;border-radius:15px">
+  <h2 style="text-align:center;margin:0 0 14px">📊 साप्ताहिक हिशोब प्रिव्हीव्ह</h2>
+  <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:bold">इतर बेपार - <input id="weeklyOtherBepar" type="number" min="0" value="0" style="width:120px;padding:8px;border:1px solid #aaa;border-radius:6px;font-weight:bold"></label>
+  <pre style="white-space:pre-wrap;font:bold 15px/1.8 Arial,sans-serif;margin:0 0 15px"></pre>
+  <button type="button" onclick="sharePartnerPreview()" style="width:100%;padding:12px;margin:5px 0;background:#16834a;color:white;border:0;border-radius:8px;font-weight:bold">WhatsApp</button>
+  <button type="button" onclick="copyPartnerPreview()" style="width:100%;padding:12px;margin:5px 0;background:#7546a8;color:white;border:0;border-radius:8px;font-weight:bold">📋 COPY</button>
+  <button type="button" onclick="document.getElementById('weeklyPartnerModal').remove()" style="width:100%;padding:10px;margin-top:8px;background:#777;color:white;border:0;border-radius:8px">बंद करा</button>
+ </div>`;
+
+ const input=modal.querySelector('#weeklyOtherBepar');
+ const preview=modal.querySelector('pre');
+ function updateWeeklyPreview(){
+  preview.textContent=makePartnerPreview(input.value);
+ }
+ input.addEventListener('input',updateWeeklyPreview);
+ updateWeeklyPreview();
+ document.body.appendChild(modal);
+}
+
+function showCustomerUdhariPreview(){
+ const box=document.getElementById('partnerPreview');
+ const picker=document.getElementById('partnerTableDatePicker');
+ if(!picker || !picker.value){
+  alert('आधी तारीख निवडा.');
+  return;
+ }
+ const selectedDate=picker.value;
+ let customers=[];
+ try{
+  customers=JSON.parse(localStorage.getItem('pkCustomers')||'[]');
+ }catch(e){customers=[];}
+
+ let rows=[],total=0;
+ customers.forEach(c=>{
+  const phone=String(c.phone||'').replace(/\D/g,'');
+  if(!phone)return;
+  let all={};
+  try{
+   all=JSON.parse(localStorage.getItem('customerHishobSettlement_'+phone)||'{}');
+  }catch(e){all={};}
+  let balance=0,label='';
+  const todayData=all[selectedDate];
+  if(todayData &&
+   (todayData.hishobSent || todayData.closingBalanceIsFinal || todayData.closingBalanceManual) &&
+   todayData.closingBalance!==null &&
+   todayData.closingBalance!==undefined &&
+   todayData.closingBalance!==''){
+   balance=Number(todayData.closingBalance)||0;
+   label='आज मला घेणे';
+  }else{
+   const dates=Object.keys(all).filter(d=>
+    d<selectedDate && all[d] &&
+    (all[d].hishobSent || all[d].closingBalanceIsFinal || all[d].closingBalanceManual) &&
+    all[d].closingBalance!==null &&
+    all[d].closingBalance!==undefined &&
+    all[d].closingBalance!=='' &&
+    Number.isFinite(Number(all[d].closingBalance))
+   ).sort();
+   if(dates.length){
+    balance=Number(all[dates[dates.length-1]].closingBalance)||0;
+    label='मागील बाकी होते';
+   }
+  }
+  if(balance>0){
+   rows.push({name:c.name,amount:balance,label});
+   total+=balance;
+  }
+ });
+ const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:2});
+ let msg='📒 ग्राहक उधारी\nदिनांक - '+selectedDate+'\n\n';
+ rows.forEach((c,i)=>{
+  msg+=(i+1)+' - '+c.name+' - ₹'+fmt(c.amount)+'\n';
+ });
+ msg+='\nचालू उधारी - ₹'+fmt(total);
+ box.textContent=msg;
+ box.style.display='block';
+}
+
+
+function showPartnerSettlementPreview(){
+ const picker=document.getElementById('partnerTableDatePicker');
+ if(!picker || !picker.value){alert('आधी तारीख निवडा.');return;}
+
+ const selectedDate=picker.value;
+ let customers=[];
+ try{customers=JSON.parse(localStorage.getItem('pkCustomers')||'[]');}catch(e){}
+
+ let current=Number(localStorage.getItem('customerUdhariCurrentTotal')||0);
+ let previous=Number(localStorage.getItem('customerUdhariManualPreviousTotal')||0);
+ const startDate=new Date(selectedDate+'T12:00:00');
+ let bepar=0;
+ for(let i=0;i<7;i++){
+  const d=new Date(startDate);d.setDate(startDate.getDate()+i);
+  const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  bepar+=Number(localStorage.getItem('partnerBepar_'+iso))||0;
+ }
+ const commission=bepar*0.10;
+ const change=previous-current;
+ const fmt=n=>Math.round(n).toLocaleString('en-IN');
+ const expense=Number(localStorage.getItem('partnerStationExpense')||0)||0;
+
+ const old=document.getElementById('partnerSettlementModal');
+ if(old)old.remove();
+
+ const modal=document.createElement('div');
+ modal.id='partnerSettlementModal';
+ modal.style.cssText='position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px';
+ modal.innerHTML=`
+ <div style="background:white;color:#173f32;width:100%;max-width:420px;max-height:85vh;overflow:auto;padding:18px;border-radius:15px">
+  <h2 style="text-align:center;margin:0 0 14px">🤝 पार्टनर कमिशन प्रिव्हीव्ह</h2>
+  <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:bold">स्टेशन खर्च -
+   <input id="partnerStationExpenseInput" type="number" min="0" style="width:110px;padding:8px;border:1px solid #aaa;border-radius:6px;font-weight:bold">
+  </label>
+  <pre id="partnerSettlementDetails" style="white-space:pre-wrap;font:bold 15px/1.8 Arial,sans-serif;margin:0 0 15px"></pre>
+  <button type="button" onclick="sharePartnerSettlement()" style="width:100%;padding:12px;margin:5px 0;background:#16834a;color:white;border:0;border-radius:8px;font-weight:bold">WhatsApp</button>
+  <button type="button" onclick="copyPartnerSettlement()" style="width:100%;padding:12px;margin:5px 0;background:#7546a8;color:white;border:0;border-radius:8px;font-weight:bold">📋 COPY</button>
+  <button type="button" onclick="document.getElementById('partnerSettlementModal').remove()" style="width:100%;padding:10px;margin-top:8px;background:#777;color:white;border:0;border-radius:8px">बंद करा</button>
+ </div>`;
+
+ document.body.appendChild(modal);
+ const input=modal.querySelector('#partnerStationExpenseInput');
+ const details=modal.querySelector('#partnerSettlementDetails');
+ input.value=expense;
+
+ function update(){
+  const cost=Math.max(0,Number(input.value)||0);
+  localStorage.setItem('partnerStationExpense',String(cost));
+  const remaining=commission+change-cost;
+  details.textContent=[
+   'गेल्या हप्त्याची उधारी - '+fmt(previous),
+   (current>=0?'चालू उधारी - ':'चालू जमा उधारी - ')+fmt(Math.abs(current)),
+   (change>0?'जमा उधारी - ':'उधारी - ')+fmt(Math.abs(change)),
+   '━━━━━━━━━━━━',
+   'टोटल कमिशन - '+fmt(commission),
+   (change>0?'जमा उधारी - ':'उधारी - ')+fmt(Math.abs(change)),
+   'स्टेशन खर्च - '+fmt(cost),
+   'उर्वरित कमिशन - '+fmt(remaining),
+   '━━━━━━━━━━━━',
+   'प्रति व्यक्ती - '+fmt(Math.floor(remaining/2))
+  ].join('\n');
+ }
+ input.addEventListener('input',update);
+ update();
+}
+
+function sharePartnerSettlement(){
+ const details=document.getElementById('partnerSettlementDetails');
+ if(details)window.open('https://wa.me/?text='+encodeURIComponent(details.innerText),'_blank');
+}
+
+function copyPartnerSettlement(){
+ const details=document.getElementById('partnerSettlementDetails');
+ if(!details)return;
+ const box=document.createElement('textarea');
+ box.value=details.innerText;
+ box.style.position='fixed';
+ box.style.left='-9999px';
+ document.body.appendChild(box);
+ box.select();
+ try{
+  document.execCommand('copy');
+  alert('पार्टनर कमिशन हिशोब कॉपी झाला.');
+ }catch(e){
+  alert('कॉपी करता आली नाही.');
+ }
+ box.remove();
+}
+
+function copyPartnerPreview(){
+ const other=Number(document.getElementById('weeklyOtherBepar')?.value)||0;
+ const message=makePartnerPreview(other);
+ if(!message) return;
+ const box=document.createElement('textarea');
+ box.value=message;
+ box.style.position='fixed';
+ box.style.left='-9999px';
+ document.body.appendChild(box);
+ box.select();
+ try{
+  document.execCommand('copy');
+  alert('हिशोब कॉपी झाला.');
+ }catch(e){
+  alert('कॉपी करता आली नाही.');
+ }
+ box.remove();
+}
+
+function sharePartnerPreview(){
+ const other=Number(document.getElementById('weeklyOtherBepar')?.value)||0;
+ const message=makePartnerPreview(other);
+ if(message) window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank');
+}
+</script>
+
+</body>
+</html>
