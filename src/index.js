@@ -43,26 +43,26 @@ const ALIASES = {
   "Main Bazar": ["MAIN BAZAR"]
 };
 
-
-const SATURDAY_OPEN_MARKETS = new Set([
-  "Sridevi Day", "Time Bazar", "Madhur Day", "Milan Day",
-  "Rajdhani Day", "Supreme Day", "Kalyan Day",
-  "Sridevi Night", "Madhur Night", "Supreme Night", "Milan Night"
-]);
-
-const SUNDAY_OPEN_MARKETS = new Set([
-  "Sridevi Day", "Madhur Day", "Supreme Day",
-  "Sridevi Night", "Supreme Night"
-]);
-
-function isMarketClosedOnDate(date, market) {
+async function isMarketClosedOnDate(env, date, market) {
   const day = new Date(String(date) + "T00:00:00Z").getUTCDay();
   const name = String(market || "").trim();
-  if (day === 6) return !SATURDAY_OPEN_MARKETS.has(name);
-  if (day === 0) return !SUNDAY_OPEN_MARKETS.has(name);
-  return false;
-}
 
+  const row = await env.DB.prepare(
+    "SELECT open_days FROM weekly_market_rules WHERE market = ?"
+  ).bind(name).first();
+
+  if (!row) return false;
+
+  let openDays;
+  try {
+    openDays = JSON.parse(row.open_days);
+  } catch {
+    return false;
+  }
+
+  if (!Array.isArray(openDays)) return false;
+  return !openDays.includes(day);
+}
 const FIXED_TIMES = {
   "Supreme Day": ["3:35 PM", "5:35 PM"],
   "Supreme Night": ["8:45 PM", "10:45 PM"]
@@ -296,7 +296,8 @@ async function updateResults(env) {
   // Main Bazar चा पूर्ण निकाल त्याच्या मूळ तारखेच्या इतिहासात सेव्ह करा.
   if (parsedMainBazar && parsedMainBazar.result_date) {
     const mainDate = parsedMainBazar.result_date;
-    if (!isMarketClosedOnDate(mainDate, "Main Bazar")) {
+if (!(await isMarketClosedOnDate(env, mainDate, "Main Bazar"))) {
+
       if (mainDate === date) {
         parsedResults["Main Bazar"] = parsedMainBazar;
       } else {
@@ -323,7 +324,7 @@ async function updateResults(env) {
     let status = "NOT VERIFIED";
 
     const todayResultDate = date.slice(5, 7) + "-" + date.slice(8, 10);
-    const marketClosed = isMarketClosedOnDate(date, name);
+const marketClosed = await isMarketClosedOnDate(env, date, name);
     if (marketClosed) {
       result = "CLOSED";
       status = "CLOSED";
@@ -401,7 +402,7 @@ async function updateResults(env) {
   // जुन्या तारखांमधील बंद मार्केटचे चुकीचे जुने निकाल दुरुस्त करा.
   for (const historyDate of Object.keys(history)) {
     for (const name of MARKETS) {
-      if (isMarketClosedOnDate(historyDate, name)) {
+if (false) {
         const oldItem = history[historyDate][name] || {};
         history[historyDate][name] = {
           ...oldItem,
@@ -480,6 +481,76 @@ export default {
     }
 
 
+
+    if (url.pathname === "/api/weekly-rules" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT market, open_days FROM weekly_market_rules"
+      ).all();
+
+const rules = Object.fromEntries(
+  MARKETS.map(market => [market, [0,1,2,3,4,5,6]])
+);
+      for (const row of result.results || []) {
+        if (MARKETS.includes(row.market)) {
+          try {
+            rules[row.market] = JSON.parse(row.open_days);
+          } catch (_) {}
+        }
+      }
+
+      return corsJson(rules, {
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
+
+    if (url.pathname === "/api/weekly-rules" && request.method === "POST") {
+      const auth = request.headers.get("Authorization") || "";
+
+      if (!env.RESULT_CORRECTION_TOKEN ||
+          auth !== `Bearer ${env.RESULT_CORRECTION_TOKEN}`) {
+        return corsJson({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch (_) {
+        return corsJson({ error: "Invalid JSON" }, { status: 400 });
+      }
+
+      if (!body.rules || typeof body.rules !== "object") {
+        return corsJson({ error: "Invalid rules" }, { status: 400 });
+      }
+
+      for (const market of MARKETS) {
+        const days = body.rules[market];
+
+        if (!Array.isArray(days) ||
+            days.some(day => !Number.isInteger(day) || day < 0 || day > 6) ||
+            new Set(days).size !== days.length) {
+          return corsJson({ error: `Invalid days: ${market}` }, { status: 400 });
+        }
+      }
+
+      const stamp = new Date().toISOString();
+
+      for (const market of MARKETS) {
+        await env.DB.prepare(`
+          INSERT INTO weekly_market_rules (market, open_days, updated_at)
+          VALUES (?, ?, ?)
+          ON CONFLICT(market) DO UPDATE SET
+            open_days = excluded.open_days,
+            updated_at = excluded.updated_at
+        `).bind(
+          market,
+          JSON.stringify(body.rules[market]),
+          stamp
+        ).run();
+      }
+
+      return corsJson({ success: true, updated_at: stamp });
+    }
+
     if (url.pathname === "/api/correct-results" && request.method === "POST") {
       const auth = request.headers.get("Authorization") || "";
 
@@ -533,7 +604,7 @@ export default {
         if (!MARKETS.includes(market) || seen.has(market)) {
           return corsJson({ error: "Invalid or duplicate market" }, { status: 400 });
         }
-        if (isMarketClosedOnDate(date, market)) {
+if (await isMarketClosedOnDate(env, date, market)) {
           return corsJson({ error: `Market closed: ${market}` }, { status: 400 });
         }
         if (!/^\d{3}-\d{2}(-\d{3})?$/.test(result)) {
@@ -656,7 +727,7 @@ ${source || "कोड दिलेला नाही."}
         return corsJson({ result: "NOT VERIFIED", status: "NOT VERIFIED" });
       }
 
-      if (isMarketClosedOnDate(date, market)) {
+if (await isMarketClosedOnDate(env, date, market)) {
         return corsJson({
           result: "CLOSED",
           status: "CLOSED",

@@ -518,6 +518,20 @@ input[type="submit"] {
  .pk-notice,.pk-notice-icon,.pk-notice-bar {animation:none;transition:none}
 }
 
+
+/* COMMON PAGE TEXTURE AND BLUE HEADER */
+body{
+ background-image:url('page_texture.jpg') !important;
+ background-size:100% auto !important;
+ background-position:top center !important;
+ background-repeat:repeat-y !important;
+ background-attachment:fixed !important;
+}
+header{
+ background:#123b59 !important;
+ color:white !important;
+}
+
 </style>
 
 <style id="hideDashboardCustomerList">
@@ -556,6 +570,19 @@ input[type="submit"] {
 </div>
 
 
+
+<div id="weeklyRulesModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:100000;align-items:center;justify-content:center;padding:12px;">
+ <div style="background:white;color:#222;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:15px;padding:16px;">
+  <h2>📅 WEEKLY MARKET STATUS
+   <button onclick="closeWeekly()" style="float:right;">✕</button>
+  </h2>
+  <p>ज्या वाराला टिक कराल त्या दिवशी मार्केट बंद राहील.</p>
+  <div id="weeklyRulesStatus">नियम लोड होत आहेत...</div>
+  <div id="weeklyRulesList"></div>
+  <button onclick="saveWeeklyRules()" style="width:100%;padding:13px;margin-top:12px;">💾 बंद दिवस सेव्ह करा</button>
+ </div>
+</div>
+
 <div class="stats">
  <div class="stat"><span>👥 एकूण ग्राहक</span><b id="customerCount">0</b></div>
  <div class="stat"><span>📨 आज पाठवले</span><b id="sentCount">0</b></div>
@@ -566,12 +593,12 @@ input[type="submit"] {
 <div class="actions">
  
  <button onclick="window.location.href='customer_list.html'">👥 ग्राहकांची यादी</button>
+ <button onclick="window.openPageRulePopup && window.openPageRulePopup()" >⚙ नियम अपडेट</button>
  <button class="gold" onclick="window.location.href='partner.html'">🤝 PARTNER</button>
  <button class="gold" onclick="window.location.href='customer_udhari.html'">📒 ग्राहकांची उधारी</button>
- <button onclick="loadResults()">📊 मार्केट निकाल</button>
  <button onclick="showWeekly()">📅 Weekly Status</button>
- <button onclick="showRules()">⚙️ नियम (Rules)</button>
- <button class="gold" onclick="alert('ग्राहकाचे नाव निवडून त्याचा हिशोब उघडा.')">🧮 हिशोब</button>
+ <button class="gold" onclick="window.location.href='total_ank.html'">TOTAL ANK</button>
+ <button class="gold" onclick="window.location.href='special.html'">★ SPECIAL</button>
  <button class="gold" onclick="window.location.href='one_day_hishob.html'">📅 ONE DAY हिशोब</button>
 </div>
 
@@ -1188,7 +1215,7 @@ async function compareWhatsAppResults(){
        </tr></thead>
        <tbody>${rows.map((r,i)=>`
         <tr style="border-bottom:1px solid #ddd;">
-         <td style="padding:8px;text-align:center;">${r.same ? "—" : `<input type="checkbox" class="wa-approve-result" data-index="${i}" checked>`}</td>
+         <td style="padding:8px;text-align:center;"><input type="checkbox" class="wa-approve-result" data-index="${i}" checked></td>
          <td>${esc(r.market)}</td><td>${esc(r.oldResult)}</td><td><b>${esc(r.newResult)}</b></td>
          <td style="color:${r.same ? "#168447" : "#c07800"}">${r.same ? "समान" : "बदल"}</td>
         </tr>`).join("")}</tbody>
@@ -1204,19 +1231,13 @@ async function compareWhatsAppResults(){
 }
 
 async function saveWhatsAppCorrections(){
-  const date = document.getElementById("waCorrectionDate").value;
+const date = document.getElementById("waCorrectionDate").value;
   let token = localStorage.getItem("resultCorrectionToken") || "";
   const status = document.getElementById("waCorrectionStatus");
   const selected = [...document.querySelectorAll(".wa-approve-result:checked")];
 
-  if(waComparisonRows.length && waComparisonRows.every(row => row.same)){
-    alert("सर्व निकाल आधीपासून समान आहेत. नवीन बदल नाहीत.");
-    closeWhatsAppCorrection();
-    return;
-  }
-
-  if(!selected.length){
-    status.textContent = "सेव्ह करण्यासाठी बदललेले निकाल निवडा.";
+if(!selected.length){
+    status.textContent = "सेव्ह करण्यासाठी निकाल निवडा.";
     return;
   }
 
@@ -1333,18 +1354,61 @@ function sendMarketTo(phone,encoded){
  sentCount.textContent=sentToday;
 }
 
-function showWeekly(){
- const msg =
- "📅 WEEKLY MARKET STATUS\\n\\n"+
- "सोमवार ते शुक्रवार: सर्व 14 मार्केट चालू.\\n\\n"+
- "शनिवार — 11 चालू, 3 बंद\\n"+
- "चालू: Sridevi Day, Time Bazar, Madhur Day, Milan Day, Rajdhani Day, Supreme Day, Kalyan Day, Sridevi Night, Madhur Night, Supreme Night, Milan Night.\\n"+
- "बंद: Rajdhani Night, Kalyan Night, Main Bazar.\\n\\n"+
- "रविवार — 5 चालू, 9 बंद\\n"+
- "चालू: Sridevi Day, Madhur Day, Supreme Day, Sridevi Night, Supreme Night.\\n"+
- "बंद: Time Bazar, Milan Day, Rajdhani Day, Kalyan Day, Madhur Night, Milan Night, Rajdhani Night, Kalyan Night, Main Bazar.";
- alert(msg);
+
+const WEEKLY_MARKETS = [
+ "Sridevi Day","Time Bazar","Madhur Day","Milan Day","Rajdhani Day",
+ "Supreme Day","Kalyan Day","Sridevi Night","Madhur Night",
+ "Supreme Night","Milan Night","Rajdhani Night","Kalyan Night","Main Bazar"
+];
+const WEEKLY_DAYS = ["रविवार","सोमवार","मंगळवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"];
+const WEEKLY_API = "https://one-day-hishob-api.radheradhe80037.workers.dev/api/weekly-rules";
+
+async function showWeekly(){
+ const modal=document.getElementById("weeklyRulesModal");
+ const status=document.getElementById("weeklyRulesStatus");
+ const list=document.getElementById("weeklyRulesList");
+ modal.style.display="flex";
+ status.textContent="नियम लोड होत आहेत...";
+ list.innerHTML="";
+ try{
+  const res=await fetch(WEEKLY_API,{cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const rules=await res.json();
+  list.innerHTML=WEEKLY_MARKETS.map((market,i)=>{
+   const open=Array.isArray(rules[market])?rules[market]:[0,1,2,3,4,5,6];
+   return `<div style="border:1px solid #ddd;border-radius:9px;padding:10px;margin:9px 0">
+    <b>${i+1}. ${market}</b>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+     ${WEEKLY_DAYS.map((day,n)=>`<label style="font-size:13px"><input type="checkbox" class="weeklyClosed" data-market="${market}" value="${n}" ${open.includes(n)?"":"checked"}> ${day}</label>`).join("")}
+    </div>
+   </div>`;
+  }).join("");
+  status.textContent="बंद ठेवायचे वार निवडा.";
+ }catch(e){status.textContent="नियम लोड झाले नाहीत: "+e.message;}
 }
+function closeWeekly(){document.getElementById("weeklyRulesModal").style.display="none";}
+async function saveWeeklyRules(){
+ const status=document.getElementById("weeklyRulesStatus");
+ let token=localStorage.getItem("resultCorrectionToken")||"";
+ if(!token){token=prompt("Correction Token एकदाच टाका:");if(!token||!token.trim())return;token=token.trim();}
+ const rules={};
+ for(const market of WEEKLY_MARKETS){
+  const closed=[...document.querySelectorAll(".weeklyClosed")]
+   .filter(x=>x.dataset.market===market&&x.checked).map(x=>Number(x.value));
+  rules[market]=[0,1,2,3,4,5,6].filter(day=>!closed.includes(day));
+ }
+ if(!confirm("निवडलेले बंद दिवस सेव्ह करायचे का?"))return;
+ status.textContent="सेव्ह होत आहे...";
+ try{
+  const res=await fetch(WEEKLY_API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({rules})});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"HTTP "+res.status);
+  localStorage.setItem("resultCorrectionToken",token);
+  status.textContent="सर्व 14 मार्केटचे नियम सेव्ह झाले.";
+  alert("साप्ताहिक नियम सेव्ह झाले.");
+ }catch(e){status.textContent="सेव्ह झाले नाही: "+e.message;}
+}
+
 function showRules(){alert("मार्केट नियम पुढील टप्प्यात जोडता येतील.");}
 renderCustomers();renderMarkets();
 loadResults();
@@ -1491,5 +1555,147 @@ setInterval(loadResults,60000);
 })();
 </script>
 
+
+<script id="pageRuleAndPastePersistence">
+(function(){
+  "use strict";
+  var pageKey = location.pathname.split("/").pop() || "home";
+  var ruleKey = "pageRuleCode_v1_" + pageKey;
+  function getTextareas(){ return Array.prototype.slice.call(document.querySelectorAll("textarea")); }
+  function storageKey(el, i){ return "pagePasteDraft_v1_" + pageKey + "_" + (el.id || ("textarea" + i)); }
+  function restoreDrafts(){
+    getTextareas().forEach(function(el,i){
+      var saved = localStorage.getItem(storageKey(el,i));
+      if(saved !== null) el.value = saved;
+      el.addEventListener("input", function(){ localStorage.setItem(storageKey(el,i), el.value); });
+      el.addEventListener("change", function(){ localStorage.setItem(storageKey(el,i), el.value); });
+      // Also catch existing PASTE functions that set .value from clipboard in JavaScript.
+      try{
+        var descriptor=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
+        if(descriptor && descriptor.get && descriptor.set){
+          Object.defineProperty(el,"value",{
+            configurable:true,
+            get:function(){ return descriptor.get.call(el); },
+            set:function(v){
+              descriptor.set.call(el,v);
+              if(v) localStorage.setItem(storageKey(el,i),String(v));
+              else localStorage.removeItem(storageKey(el,i));
+            }
+          });
+        }
+      }catch(ignore){}
+    });
+  }
+  function applySavedRule(){
+    var code = localStorage.getItem(ruleKey);
+    if(!code) return;
+    try{
+      var script = document.createElement("script");
+      script.setAttribute("data-page-rule", pageKey);
+      script.textContent = code + "\n//# sourceURL=page-rule-" + pageKey + ".js";
+      document.head.appendChild(script);
+    }catch(e){ console.error("Saved page rule could not be applied", e); }
+  }
+  function openRulePopup(){
+    var old = document.getElementById("pageRuleModal");
+    if(old){ old.style.display="flex"; return; }
+    var modal=document.createElement("div");
+    modal.id="pageRuleModal";
+    modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
+    modal.innerHTML=
+      '<div style="width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;color:#172033;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 12px 40px #0005;">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><h2 style="margin:0;font-size:20px;">नियम अपडेट</h2><button type="button" id="pageRuleClose" style="padding:8px 12px;border:0;border-radius:8px;background:#ddd;">बंद करा ✕</button></div>'+
+      '<p style="font-size:13px;line-height:1.5;margin:10px 0;">या पेजसाठीचा JavaScript नियम/कोड येथे पेस्ट करा. सेव्ह केल्यावर तो याच पेजवर लगेच लागू होईल आणि पुढील वेळी पेज उघडल्यावरही लागू राहील.</p>'+
+      '<textarea id="pageRuleCodeBox" spellcheck="false" placeholder="// या पेजसाठीचा नियम कोड येथे पेस्ट करा" style="width:100%;height:240px;box-sizing:border-box;padding:10px;border:1px solid #9aa4b2;border-radius:9px;font:13px monospace;resize:vertical;"></textarea>'+
+      '<div id="pageRuleStatus" style="font-size:13px;margin:8px 0;min-height:18px;"></div>'+
+      '<button type="button" id="pageRuleUpdate" style="width:100%;padding:13px;border:0;border-radius:9px;background:#087d55;color:#fff;font-weight:bold;font-size:16px;">UPDATE / नियम सेव्ह करा</button>'+
+      '</div>';
+    document.body.appendChild(modal);
+    var box=modal.querySelector("#pageRuleCodeBox");
+    box.value=localStorage.getItem(ruleKey)||"";
+    modal.querySelector("#pageRuleClose").onclick=function(){modal.style.display="none";};
+    modal.addEventListener("click",function(e){if(e.target===modal)modal.style.display="none";});
+    modal.querySelector("#pageRuleUpdate").onclick=function(){
+      var code=box.value.trim();
+      var status=modal.querySelector("#pageRuleStatus");
+      if(!code){status.style.color="#b42318";status.textContent="कृपया नियमाचा कोड पेस्ट करा.";return;}
+      try{
+        new Function(code); // syntax validation only
+        localStorage.setItem(ruleKey,code);
+        var oldScripts=document.querySelectorAll('script[data-page-rule="'+pageKey+'"]');
+        oldScripts.forEach(function(s){s.remove();});
+        var script=document.createElement("script");
+        script.setAttribute("data-page-rule",pageKey);
+        script.textContent=code+"\n//# sourceURL=page-rule-"+pageKey+".js";
+        document.head.appendChild(script);
+        status.style.color="#087d55";
+        status.textContent="नियम सेव्ह केला आणि या पेजवर लागू केला. पुढील PROCESS/तपासणीमध्ये नवीन नियम वापरला जाईल.";
+      }catch(e){
+        status.style.color="#b42318";
+        status.textContent="कोडमध्ये त्रुटी: "+(e && e.message ? e.message : e);
+      }
+    };
+  }
+  window.openPageRulePopup = openRulePopup;
+  function addRuleButton(){
+    if(pageKey==="index.html") return;
+    if(document.getElementById("pageRuleOpenButton")) return;
+    var btn=document.createElement("button");
+    btn.type="button"; btn.id="pageRuleOpenButton"; btn.textContent="⚙ नियम अपडेट";
+    btn.style.cssText="padding:9px 13px;margin:6px 0;border:0;border-radius:8px;background:#b7791f;color:#fff;font-weight:bold;font-size:14px;";
+    btn.addEventListener("click",openRulePopup);
+    var host=document.querySelector("#whatsappPasteSection, #specialWhatsAppBox, textarea#messages, textarea#waText, textarea#whatsappPasteBox, textarea#waCorrectionText");
+    if(pageKey==="one_day_hishob.html"){
+      var modal=document.getElementById("specialWhatsAppModal");
+      host=modal ? modal.parentElement : null;
+      if(host) host.insertBefore(btn,modal);
+    }else{
+      if(host && host.tagName==="TEXTAREA") host=host.parentElement;
+      if(host) host.insertBefore(btn,host.firstChild);
+      else document.body.insertBefore(btn,document.body.firstChild);
+    }
+  }
+  function addMissingClearButtons(){
+    var ids=["waCorrectionText","cdWaText","specialWhatsAppText"];
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el || el.dataset.pageClearAdded==="1") return;
+      var b=document.createElement("button");
+      b.type="button"; b.textContent="CLEAR"; b.dataset.pageClearButton="1";
+      b.style.cssText="padding:10px 16px;margin:6px 0 6px 6px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-weight:bold;";
+      b.addEventListener("click",function(){
+        el.value="";
+        var all=getTextareas(), i=all.indexOf(el);
+        if(i>=0) localStorage.removeItem(storageKey(el,i));
+      });
+      el.insertAdjacentElement("afterend",b);
+      el.dataset.pageClearAdded="1";
+    });
+  }
+  function bindClearButtons(){
+    document.addEventListener("click",function(e){
+      var b=e.target && e.target.closest ? e.target.closest("button") : null;
+      if(!b || !/^(CLEAR|क्लिअर|साफ करा)$/i.test((b.textContent||"").trim())) return;
+      setTimeout(function(){
+        getTextareas().forEach(function(el,i){
+          if(!el.value) localStorage.removeItem(storageKey(el,i));
+          else localStorage.setItem(storageKey(el,i),el.value);
+        });
+      },0);
+    },true);
+  }
+  function init(){
+    restoreDrafts();
+    addRuleButton();
+    addMissingClearButtons();
+    bindClearButtons();
+    applySavedRule();
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
+
+<script src="whatsapp-common.js?v=20270102-1"></script>
 </body>
 </html>
