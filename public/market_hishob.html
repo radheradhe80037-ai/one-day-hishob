@@ -238,6 +238,20 @@ header{
  .date-area .weekday{font-size:14px}
 }
 
+
+/* COMMON PAGE TEXTURE AND BLUE HEADER */
+body{
+ background-image:url('page_texture.jpg') !important;
+ background-size:100% auto !important;
+ background-position:top center !important;
+ background-repeat:repeat-y !important;
+ background-attachment:fixed !important;
+}
+header{
+ background:#123b59 !important;
+ color:white !important;
+}
+
 </style>
 
 <script>
@@ -1225,11 +1239,21 @@ function pkSplitWhatsAppMessages(raw){
 
 function pkParseEditableBets(message){return window.WHATSAPP_COMMON.parseWMC(message,"standard");}
 
-function pkRenderEditableMessage(message){
+function pkRenderEditableMessage(message,messageIndex){
     const lines=String(message||"").replace(/\r\n?/g,"\n").split("\n");
     const lastAmounts={Single:null,Jodi:null,Pana:null};
+    let lastSPDPTAmount=null;
 
-    return lines.map(line=>{
+    const renderedLines=lines.map(line=>{
+        const spdpt=/^\s*(\d{1,3})\s*=\s*SPDPT\s*(\d+)\s*$/i.exec(line);
+        if(spdpt){
+            lastSPDPTAmount=Number(spdpt[2]);
+            return escapeHtml(line)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">(SP: '+lastSPDPTAmount+' × 12 + DPT: '+lastSPDPTAmount+' × 10 = '+(lastSPDPTAmount*22)+')</span>';
+        }
+        const blankSPDPT=/^\s*(\d{1,3})\s*=\s*$/.exec(line);
+        if(blankSPDPT && lastSPDPTAmount!==null){
+            return escapeHtml(blankSPDPT[1]+'=SPDPT '+lastSPDPTAmount)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">(SP: '+lastSPDPTAmount+' × 12 + DPT: '+lastSPDPTAmount+' × 10 = '+(lastSPDPTAmount*22)+')</span>';
+        }
         const isWinning=/(winning|विनींग|विनिंग|जिंकले)/i.test(line);
         if(isWinning){
             return '<span style="color:#16803c;font-weight:bold">'+escapeHtml(line)+'</span>';
@@ -1238,6 +1262,15 @@ function pkRenderEditableMessage(message){
         // Date/time/customer/market header stays visible in blue.
         if(/^\s*\[[^\]]+\]\s*.+$/.test(line)){
             return '<span style="color:#1565c0;font-weight:600">'+escapeHtml(line)+'</span>';
+        }
+
+        const dotted=window.WHATSAPP_COMMON && window.WHATSAPP_COMMON.parseDottedRateLine(line);
+        if(dotted){
+            lastAmounts[dotted.kind]={amount:dotted.unit,separator:"="};
+            if(dotted.count>1){
+                return escapeHtml(line)+' <span data-pk-calc="1" contenteditable="false" style="color:#15803d;font-weight:bold">('+dotted.count+' × '+dotted.unit+' = '+dotted.total+')</span>';
+            }
+            return escapeHtml(line.replace(/(\d+)\s*$/, ""))+'<span style="color:#d00000;font-weight:bold">'+dotted.unit+'</span>';
         }
 
         const combinedSPDPCalc=/^\s*(\d{1,3})[\s=₹:.,;\-–\/|+_*#@]*(?:sp[\s=₹:.,;\-–\/|+_*#@]*dp|dp[\s=₹:.,;\-–\/|+_*#@]*sp)[\s=₹:.,;\-–\/|+_*#@]*(\d+)\s*$/i.exec(line);
@@ -1283,12 +1316,12 @@ function pkRenderEditableMessage(message){
             const betKind=line.length===1?"Single":line.length===2?"Jodi":"Pana";
             const inherited=lastAmounts[betKind];
             if(inherited!==null){
-                return escapeHtml(line)+'<span data-pk-inherited="1" contenteditable="false" style="color:#d00000;font-weight:bold">='+escapeHtml(String(inherited))+'</span>';
+                return escapeHtml(line)+'<span data-pk-inherited="1" contenteditable="false" style="color:#d00000;font-weight:bold">'+escapeHtml(inherited.separator)+escapeHtml(String(inherited.amount))+'</span>';
             }
             return escapeHtml(line)||"&nbsp;";
         }
 
-        const re=/(\d{1,3})(\s*[₹=.,;\-–\/|+_*#]+\s*)(\d*)/g;
+        const re=/(\d{1,3})(\s*[^0-9A-Za-z\u0900-\u097F\s]+\s*)(\d*)/g;
         let html="", last=0, m;
         while((m=re.exec(line))!==null){
             html+=escapeHtml(line.slice(last,m.index));
@@ -1298,9 +1331,10 @@ function pkRenderEditableMessage(message){
             const betKind=m[1].length===1?"Single":m[1].length===2?"Jodi":"Pana";
             if(amount){
                 const n=Number(amount);
-                if(Number.isFinite(n)&&n>0) lastAmounts[betKind]=n;
+                if(Number.isFinite(n)&&n>0) lastAmounts[betKind]={amount:n,separator:m[2]};
             }else if(lastAmounts[betKind]!==null){
-                amount=String(lastAmounts[betKind]);
+                amount=String(lastAmounts[betKind].amount);
+                lastAmounts[betKind]={amount:Number(amount),separator:m[2]};
                 html+='<span style="color:#d00000;font-weight:bold">'+escapeHtml(amount)+'</span>';
             }
 
@@ -1311,7 +1345,23 @@ function pkRenderEditableMessage(message){
         }
         html+=escapeHtml(line.slice(last));
         return html||"&nbsp;";
-    }).join("<br>");
+    });
+    const staged=(typeof messageIndex==='number'&&Array.isArray(sdStagedMessages))?sdStagedMessages[messageIndex]:null;
+    if(staged&&Array.isArray(staged.winningLines)&&staged.winningLines.length){
+        return renderedLines.map((rendered,lineIndex)=>{
+            const line=lines[lineIndex]||'';
+            if(/^\s*\[[^\]]+\]/.test(line))return rendered;
+            const betPart=line.replace(/(?:=|:|₹|\.)\s*\d+\s*$/,'');
+            const lineNumbers=[...betPart.matchAll(/(?<!\d)\d{1,3}(?!\d)/g)].map(m=>m[0]);
+            const explicitKind=/(SPDPT|DPT|SP|DP|TP|PANA|JODI|SINGLE)(?=\s|[0-9]|$)/i.exec(betPart);
+            const lineKind=explicitKind?explicitKind[1].toUpperCase():(lineNumbers[0]&&lineNumbers[0].length===1?'SINGLE':lineNumbers[0]&&lineNumbers[0].length===2?'JODI':lineNumbers[0]?'PANA':'');
+            const mark=staged.winningLines.find(x=>lineNumbers.includes(x.number)&&x.betKind===lineKind);
+            if(!mark)return rendered;
+            const colors=mark.kind==='Single'?{bg:'#fee2e2',fg:'#b91c1c'}:mark.kind==='Jodi'?{bg:'#fef3c7',fg:'#92400e'}:{bg:'#dcfce7',fg:'#166534'};
+            return '<span style="display:inline-block;width:100%;padding:2px 5px;border-radius:5px;background:'+colors.bg+';color:'+colors.fg+';font-weight:bold">'+rendered+'</span>';
+        }).join("<br>");
+    }
+    return renderedLines.join("<br>");
 }
 
 function pkEditableTextWithLineBreaks(root){
@@ -1360,7 +1410,11 @@ function sdLoadSession(){
  let rawAll={};
  try{rawAll=JSON.parse(localStorage.getItem(sdRawStorageKey())||'{}')}catch(e){}
  const box=document.getElementById('whatsappPasteBox');
- box.value=typeof rawAll[sdDate()]==='string'?rawAll[sdDate()]:(item.messages||[]).join('\n');
+ // Draft must take priority: sdLoadSession runs after generic page restore and
+ // previously overwrote the restored textarea with an empty date-specific value.
+ const draftKey='pagePasteDraft_v1_'+(location.pathname.split('/').pop()||'home')+'_whatsappPasteBox';
+ const savedDraft=localStorage.getItem(draftKey);
+ box.value=savedDraft!==null?savedDraft:(typeof rawAll[sdDate()]==='string'?rawAll[sdDate()]:(item.messages||[]).join('\n'));
  const btn=document.getElementById('whatsappPasteButton');
  btn.textContent=box.value.trim()?'CLEAR':'PASTE';
 }
@@ -1371,6 +1425,8 @@ function sdSaveSession(){
   try{rawAll=JSON.parse(localStorage.getItem(sdRawStorageKey())||'{}')}catch(e){}
   rawAll[sdDate()]=box.value;
   localStorage.setItem(sdRawStorageKey(),JSON.stringify(rawAll));
+  const draftKey='pagePasteDraft_v1_'+(location.pathname.split('/').pop()||'home')+'_whatsappPasteBox';
+  if(box.value) localStorage.setItem(draftKey,box.value); else localStorage.removeItem(draftKey);
  }
  const all=sdReadAll(); all[sdDate()]=sdCurrentSession; sdSaveAll(all);
 }
@@ -1385,15 +1441,97 @@ function sdRenderCards(){
   {name:'DP विनिंग',number:w.dpBetTotal||0,winning:w.dpAmount||0},
   {name:'TP विनिंग',number:w.tpBetTotal||0,winning:w.tpAmount||0}
  ];
- document.getElementById('betCardList').innerHTML=cards.map((c,i)=>`<div class="bet-card"><h3>${c.name}</h3><div class="red-line"></div><div class="bet-number">${c.number}</div>${i?`<div class="blue-line"></div><div class="bet-number">₹${Number(c.winning||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</div>`:''}</div>`).join('');
+ const list=document.getElementById('betCardList');
+ list.innerHTML=cards.map((c,i)=>`<div class="bet-card"><h3>${c.name}</h3><div class="red-line"></div><div class="bet-number">${c.number}</div>${i?`<div class="blue-line"></div><div class="bet-number">₹${Number(c.winning||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</div>`:''}</div>`).join('');
+ let btn=document.getElementById('sdCardPreviewButton');
+ if(!btn){
+  btn=document.createElement('button');
+  btn.id='sdCardPreviewButton';
+  btn.type='button';
+  btn.style.cssText='grid-column:1/-1;width:100%;padding:12px;background:#174a80;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin-top:5px';
+  btn.onclick=async()=>{await sdAutoCalculateWinning();sdLoadSession();sdOpenPreview(sdCurrentType);};
+  list.appendChild(btn);
+ }
+ btn.textContent=sdCurrentType+' PREVIEW';
 }
-window.sdCheckMessages = function(){
+function sdOpenPreview(type){
+ const w=sdCurrentSession.winning||{};
+ let jodiWinning=0;
+ if(type==='CLOSE'){
+  const savedType=sdCurrentType;
+  try{
+   sdCurrentType='OPEN';
+   const openSession=sdReadAll()[sdDate()]||{};
+   jodiWinning=Number(openSession.winning&&openSession.winning.jodiAmount)||0;
+  }finally{
+   sdCurrentType=savedType;
+  }
+ }
+ const items=[
+  ['S',Number(w.singleAmount)||0],
+  ...(type==='CLOSE'?[['J',jodiWinning]]:[]),
+  ['SP',Number(w.spAmount)||0],
+  ['DP',Number(w.dpAmount)||0],
+  ['TP',Number(w.tpAmount)||0]
+ ].filter(x=>x[1]>0);
+ const money=n=>Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const tb=Number(sdCurrentSession.bepar)||0;
+ const tw=items.reduce((sum,x)=>sum+x[1],0);
+ const output=window.CUSTOM_MARKET_NAME+' '+type+'\nTB-'+money(tb)+'\nW ( '+items.map(x=>x[0]+'-'+money(x[1])).join(' | ')+' )\nTW-'+money(tw);
+ let modal=document.getElementById('sdCardPreviewModal');
+ if(!modal){
+  modal=document.createElement('div');
+  modal.id='sdCardPreviewModal';
+  modal.style.cssText='position:fixed;inset:0;background:#000b;z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px';
+  modal.innerHTML='<div style="background:white;color:#17212b;width:100%;max-width:420px;border-radius:14px;padding:18px;box-sizing:border-box"><div id="sdCardPreviewText" style="white-space:pre-wrap;font-size:18px;font-weight:700;line-height:1.8;overflow-wrap:anywhere"></div><div style="display:flex;gap:10px;margin-top:18px"><button id="sdCardPreviewCopy" style="flex:1;padding:12px;background:#168344;color:white;border:0;border-radius:8px;font-weight:bold">COPY</button><button id="sdCardPreviewClose" style="flex:1;padding:12px;background:#555;color:white;border:0;border-radius:8px;font-weight:bold">CLOSE</button></div></div>';
+  document.body.appendChild(modal);
+  document.getElementById('sdCardPreviewClose').onclick=()=>modal.remove();
+ }
+ document.getElementById('sdCardPreviewText').textContent=output;
+ document.getElementById('sdCardPreviewCopy').onclick=async function(){
+  try{await navigator.clipboard.writeText(output);this.textContent='COPIED';}
+  catch(e){alert('कॉपी करता आले नाही.');}
+ };
+}
+
+function sdClassifyReviewMessage(message){
+ const text=String(message||'').toLowerCase();
+ const aliases=[
+  ['Sridevi Day',['sridevi day','sheridevi day','श्रीदेवी डे','श्रीदेवी दिवस']],
+  ['Time Bazar',['time bazar','time bazaar','टाईम बाजार','टाइम बाजार']],
+  ['Madhur Day',['madhur day','मधुर डे']],
+  ['Milan Day',['milan day','मिलन डे']],
+  ['Rajdhani Day',['rajdhani day','राजधानी डे']],
+  ['Supreme Day',['supreme day','सुप्रीम डे']],
+  ['Kalyan Day',['kalyan day','कल्याण डे']],
+  ['Sridevi Night',['sridevi night','sheridevi night','श्रीदेवी नाईट']],
+  ['Madhur Night',['madhur night','मधुर नाईट']],
+  ['Supreme Night',['supreme night','सुप्रीम नाईट']],
+  ['Milan Night',['milan night','मिलन नाईट']],
+  ['Rajdhani Night',['rajdhani night','राजधानी नाईट']],
+  ['Kalyan Night',['kalyan night','कल्याण नाईट']],
+  ['Main Bazar',['main bazar','main bazaar','मेन बाजार']]
+ ];
+ const current=String(window.CUSTOM_MARKET_NAME||'').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'');
+ const found=aliases.filter(([name,words])=>words.some(word=>text.includes(word.toLowerCase())));
+ const wrong=found.find(([name])=>name.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,'')!==current);
+ if(wrong)return {unknown:true,reason:'चुकीचे मार्केट: '+wrong[0]};
+ const bets=pkParseEditableBets(message);
+ if(!bets.length)return {unknown:true,reason:'बेट ओळखता आली नाही'};
+ return {unknown:false,reason:''};
+}
+window.sdCheckMessages = async function(){
  try {
   const raw=document.getElementById('whatsappPasteBox').value||'';
   const messages=pkSplitWhatsAppMessages(raw);
   if(!messages.length){alert('आधी WhatsApp मेसेज पेस्ट करा.');return;}
-  sdStagedMessages=messages.map(message=>({message,bets:pkParseEditableBets(message)}));
+  sdStagedMessages=messages.map(message=>{
+   const displayMessage=message.replace(/^(\s*\[[^\]]+\]\s*[^:\n]*:)\s*(\d{1,3}\s*[=₹:]\s*\d+.*)$/gim,'$1\n$2');
+   const classification=sdClassifyReviewMessage(displayMessage);
+   return {message:displayMessage,bets:classification.unknown?[]:pkParseEditableBets(displayMessage),unknown:classification.unknown,unknownReason:classification.reason,selectedMarket:String(window.CUSTOM_MARKET_NAME||''),selectedType:sdCurrentType,winningLines:[]};
+  });
   sdRenderReview();
+  await sdShowWinningReview();
  } catch(e) {
   alert('CHECK ERROR: '+e.message);
  }
@@ -1401,12 +1539,106 @@ window.sdCheckMessages = function(){
 function sdReviewText(el){const clean=el.cloneNode(true);clean.querySelectorAll('[data-pk-calc="1"],[data-pk-inherited="1"]').forEach(n=>n.remove());return pkEditableTextWithLineBreaks(clean);}
 function sdUpdateReview(){
  sdStagedMessages.forEach((x,i)=>{
-  const el=document.querySelector(`[data-sd-message="${i}"]`); if(!el)return;
-  x.message=sdReviewText(el); x.bets=pkParseEditableBets(x.message);
+  if(x.removed){x.bets=[];return;}
+  const el=document.querySelector(`[data-sd-message="${i}"]`); if(el)x.message=sdReviewText(el);
+  const classification=sdClassifyReviewMessage(x.message);
+  const selectedMarket=String(x.selectedMarket||window.CUSTOM_MARKET_NAME||'').trim().toLowerCase();
+  const currentMarket=String(window.CUSTOM_MARKET_NAME||'').trim().toLowerCase();
+  const selectedType=x.selectedType||sdCurrentType;
+  x.unknown=classification.unknown||selectedMarket!==currentMarket||selectedType!==sdCurrentType;
+  x.unknownReason=classification.unknown?classification.reason:(selectedMarket!==currentMarket?'निवडलेले मार्केट सध्याच्या पेजच्या मार्केटपेक्षा वेगळे आहे.':selectedType!==sdCurrentType?'OPEN/CLOSE निवड सध्याच्या हिशोबाशी जुळत नाही.':'');
+  x.bets=x.unknown?[]:pkParseEditableBets(x.message);
   const total=document.getElementById('sdStageTotal'+i);if(total)total.textContent='₹'+sdBetTotal(x.bets).toLocaleString('en-IN');
  });
- const total=sdStagedMessages.reduce((s,x)=>s+sdBetTotal(x.bets),0);
+ const total=sdStagedMessages.reduce((sum,x)=>sum+(x.unknown?0:sdBetTotal(x.bets)),0);
  const sum=document.getElementById('sdReviewTotal');if(sum)sum.textContent='₹'+total.toLocaleString('en-IN');
+}
+function sdReviewSelectionChanged(index){
+ const item=sdStagedMessages[index];
+ if(!item||item.removed)return;
+ const market=document.getElementById('sdReviewMarket'+index);
+ const type=document.querySelector('input[name="sdReviewType'+index+'"]:checked');
+ item.selectedMarket=market?market.value:String(window.CUSTOM_MARKET_NAME||'');
+ item.selectedType=type?type.value:sdCurrentType;
+ const current=String(window.CUSTOM_MARKET_NAME||'').trim().toLowerCase();
+ const selected=String(item.selectedMarket||'').trim().toLowerCase();
+ const bets=pkParseEditableBets(item.message);
+ if(selected!==current){
+  item.unknown=true;
+  item.unknownReason='निवडलेले मार्केट सध्याच्या पेजच्या मार्केटपेक्षा वेगळे आहे; या हिशोबात समाविष्ट होणार नाही.';
+  item.bets=[];
+ }else if(item.selectedType!==sdCurrentType){
+  item.unknown=true;
+  item.unknownReason='OPEN/CLOSE निवड सध्याच्या हिशोबाशी जुळत नाही; या हिशोबात समाविष्ट होणार नाही.';
+  item.bets=[];
+ }else if(!bets.length){
+  item.unknown=true;
+  item.unknownReason='बेट ओळखता आली नाही; मेसेजचा बेट फॉरमॅट तपासावा.';
+  item.bets=[];
+ }else{
+  item.unknown=false;
+  item.unknownReason='';
+  item.bets=bets;
+ }
+ sdRenderReview();
+}
+function sdTeachReviewMessage(index){
+ const item=sdStagedMessages[index];
+ if(!item||item.removed)return;
+ const editor=document.querySelector(`[data-sd-message="${index}"]`);
+ const rawMessage=editor?sdReviewText(editor):String(item.message||'');
+ const card=editor?editor.parentElement:null;
+ if(!card)return;
+ const old=card.querySelector('#sdTeachInline');if(old)old.remove();
+ const panel=document.createElement('div');panel.id='sdTeachInline';
+ panel.style.cssText='margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#222';
+ panel.innerHTML=`<b style="display:block;margin-bottom:8px;color:#1d4ed8">✦ AI शिकवा</b>
+ <div id="sdTeachOneBox" contenteditable="true" spellcheck="false" style="padding:10px;border:1px solid #f87171;border-radius:8px;background:#fff7f7;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;min-height:100px;outline:none"></div>
+ <p style="font-size:12px;color:#555;margin:7px 0">याच मेसेजमध्ये प्रत्येक बेट ओळीच्या शेवटी शिकवण लिहा. उदाहरण: <b>पूर्ण 55 प्रमाणे</b> किंवा <b>सिंगल 330 प्रमाणे</b>.</p>
+ <button type="button" id="sdTeachInlineSave" style="width:100%;margin-top:8px;padding:11px;background:#6d28d9;color:#fff;border:0;border-radius:8px;font-weight:bold">माझे शिकवणे सेव्ह करा</button>`;
+ card.appendChild(panel);
+ const teachBox=panel.querySelector('#sdTeachOneBox');teachBox.textContent=rawMessage;
+ panel.querySelector('#sdTeachInlineSave').onclick=()=>{
+  const taughtText=teachBox.innerText.replace(/\r/g,'');
+  const originalLines=rawMessage.split(/\r?\n/);
+  const taughtLines=taughtText.split(/\r?\n/);
+  const lineRules=[];
+  const removalRules=[];
+  taughtLines.forEach(t=>{const m=String(t||'').trim().match(/^(.+?)\s+काढून टाका\.?$/);if(m&&m[1].trim())removalRules.push({text:m[1].trim()});});
+  originalLines.forEach((line,lineIndex)=>{
+   if(!/\d/.test(line)||(!/[=*]/.test(line)&&!/,\s*,/.test(line))||/^\s*\[/.test(line))return;
+   const taught=taughtLines[lineIndex]||'';
+   let teaching='';
+   if(taught.length>line.length)teaching=taught.slice(line.length).replace(/^\s*(?:=>|:|\-|\|)?\s*/,'').trim();
+   if(!teaching){
+    const marker=taught.match(/(?:=>|\|)\s*(.+)$/);
+    if(marker)teaching=marker[1].trim();
+   }
+   if(teaching)lineRules.push({line,lineIndex,teaching});
+  });
+  if(!lineRules.length&&!removalRules.length){alert('बेट ओळीच्या शेवटी शिकवण लिहा किंवा एखाद्या शब्दानंतर “काढून टाका” लिहा.');return;}
+  const removalKey='whatsappMessagesCheckedRemovalRules';let savedRemovals=[];try{savedRemovals=JSON.parse(localStorage.getItem(removalKey)||'[]');if(!Array.isArray(savedRemovals))savedRemovals=[];}catch(e){savedRemovals=[];}
+  for(const r of removalRules)if(!savedRemovals.some(x=>x.text===r.text))savedRemovals.push(r);
+  localStorage.setItem(removalKey,JSON.stringify(savedRemovals));
+  const key='whatsappMessagesCheckedLearnedExamples';let saved=[];
+  try{saved=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(saved))saved=[];}catch(e){saved=[];}
+  if(lineRules.length)saved.push({id:Date.now()+'_'+index,message:rawMessage,lineRules,market:String(item.selectedMarket||window.CUSTOM_MARKET_NAME||''),type:String(item.selectedType||sdCurrentType),createdAt:new Date().toISOString()});
+  localStorage.setItem(key,JSON.stringify(saved));
+  const testBets=(window.WHATSAPP_COMMON&&typeof window.WHATSAPP_COMMON.parseWMC==='function')?window.WHATSAPP_COMMON.parseWMC(rawMessage,'standard'):[];
+  const total=testBets.reduce((sum,b)=>sum+(Number(b.amount)||0),0);
+  const status=document.createElement('div');status.style.cssText='margin-top:10px;padding:10px;border:1px solid '+(testBets.length?'#168447':'#dc2626')+';background:'+(testBets.length?'#ecfdf5':'#fef2f2')+';border-radius:8px;color:'+(testBets.length?'#065f46':'#991b1b')+';font-weight:bold';
+  status.textContent=(testBets.length?'✓ शिकवण सेव्ह झाली.':'⚠️ शिकवण सेव्ह झाली; Parser चाचणी पास नाही.')+' ओळखलेल्या बेट: '+testBets.length+' | एकूण: ₹'+total.toLocaleString('en-IN');
+  const prior=panel.querySelector('#sdTeachResult');if(prior)prior.remove();status.id='sdTeachResult';panel.appendChild(status);
+  panel.querySelector('#sdTeachInlineSave').textContent='शिकवण सेव्ह झाली';
+ };
+}
+function sdRemoveReviewMessage(index){
+ const item=sdStagedMessages[index];
+ if(!item||item.removed)return;
+ if(!confirm('हा मेसेज फक्त चालू '+sdCurrentType+' हिशोबातून काढायचा आहे का? मूळ WhatsApp पेस्ट मजकूर बदलणार नाही.'))return;
+ item.removed=true;
+ item.bets=[];
+ sdRenderReview();
 }
 function sdRenderReview(){
  let modal=document.getElementById('sdReviewModal');
@@ -1417,94 +1649,113 @@ function sdRenderReview(){
   document.body.appendChild(modal);
  }
  const box=document.getElementById('sdReviewContent');
- box.innerHTML=sdStagedMessages.map((x,i)=>`<div style="margin-top:12px;padding:10px;border:1px solid #ddd;border-radius:9px"><b>मेसेज ${i+1}</b><div contenteditable="true" data-sd-message="${i}" oninput="sdUpdateReview()" onblur="sdColorReview(this)" style="margin-top:8px;min-height:75px;padding:10px;border:1px solid #bbb;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;outline:none">${pkRenderEditableMessage(x.message)}</div><div style="margin-top:8px;padding:8px;background:#f1f5f9;border-radius:6px">मेसेजची एकूण रक्कम: <b id="sdStageTotal${i}">₹${sdBetTotal(x.bets).toLocaleString('en-IN')}</b></div></div>`).join('')+
- '<div style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:7px">पूर्ण बेपार: <b id="sdReviewTotal">₹0</b></div><div style="display:flex;gap:8px;margin-top:12px"><button onclick="sdShowWinningReview()" style="flex:1;padding:14px;background:#1769aa;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px">WINNING</button><button onclick="sdDoneReview()" style="flex:1;padding:14px;background:#168447;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px">DONE</button></div>';
+ const ordered=sdStagedMessages.map((x,i)=>({x,i})).filter(v=>!v.x.removed).sort((a,b)=>(Number(b.x.unknown)-Number(a.x.unknown))||a.i-b.i);
+ box.innerHTML=ordered.map(({x,i})=>`<div style="margin-top:12px;padding:10px;border:2px solid ${x.unknown?'#dc2626':'#ddd'};background:${x.unknown?'#fee2e2':'#fff'};border-radius:9px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>मेसेज ${i+1}${x.unknown?' — अनोळखी':''}</b><button type="button" onclick="sdRemoveReviewMessage(${i})" style="padding:7px 11px;background:#dc2626;color:#fff;border:0;border-radius:7px;font-weight:bold">REMOVE</button></div><div contenteditable="true" data-sd-message="${i}" oninput="sdUpdateReview()" onblur="sdColorReview(this)" style="margin-top:8px;min-height:75px;padding:10px;border:1px solid ${x.unknown?'#ef4444':'#bbb'};border-radius:7px;background:${x.unknown?'#fff7f7':'#fff'};white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;outline:none">${pkRenderEditableMessage(x.message,i)}</div>${x.unknown?`<button type="button" onclick="sdTeachReviewMessage(${i})" style="margin-top:9px;padding:9px 13px;background:#6d28d9;color:#fff;border:0;border-radius:7px;font-weight:bold">✦ AI शिकवा</button><div style="margin-top:10px;padding:10px;background:#fff;border:1px solid #f87171;border-radius:8px"><label style="display:block;font-weight:bold;margin-bottom:5px">MARKET निवडा</label><select id="sdReviewMarket${i}" onchange="sdReviewSelectionChanged(${i})" style="width:100%;padding:10px;border:1px solid #999;border-radius:7px;font-size:15px"><option value="${String(window.CUSTOM_MARKET_NAME||'').replace(/"/g,'&quot;')}">${String(window.CUSTOM_MARKET_NAME||'सध्याचे मार्केट')}</option>${['Sridevi Day','Time Bazar','Madhur Day','Milan Day','Rajdhani Day','Supreme Day','Kalyan Day','Sridevi Night','Madhur Night','Supreme Night','Milan Night','Rajdhani Night','Kalyan Night','Main Bazar'].filter(n=>n.toLowerCase()!==String(window.CUSTOM_MARKET_NAME||'').toLowerCase()).map(n=>`<option value="${n}">${n}</option>`).join('')}</select><div style="font-weight:bold;margin:10px 0 5px">प्रकार निवडा</div><label style="margin-right:18px"><input type="radio" name="sdReviewType${i}" value="OPEN" ${x.selectedType==='OPEN'||!x.selectedType&&sdCurrentType==='OPEN'?'checked':''} onchange="sdReviewSelectionChanged(${i})"> OPEN</label><label><input type="radio" name="sdReviewType${i}" value="CLOSE" ${x.selectedType==='CLOSE'||!x.selectedType&&sdCurrentType==='CLOSE'?'checked':''} onchange="sdReviewSelectionChanged(${i})"> CLOSE</label><div style="margin-top:7px;color:#991b1b;font-size:13px;font-weight:bold">${x.unknownReason||'मार्केट आणि OPEN/CLOSE निवडा'}</div></div>`:''}<div style="margin-top:8px;padding:8px;background:#f1f5f9;border-radius:6px">मेसेजची एकूण रक्कम: <b id="sdStageTotal${i}">₹${sdBetTotal(x.bets).toLocaleString('en-IN')}</b></div></div>`).join('')+
+ '<div style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:7px">पूर्ण बेपार: <b id="sdReviewTotal">₹0</b></div><div style="display:flex;gap:8px;margin-top:12px"><button id="sdReviewDoneButton" onclick="sdDoneReview()" style="flex:1;padding:14px;background:#168447;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px">DONE</button></div>';
  modal.style.display='block';sdUpdateReview();
 }
-function sdColorReview(el){if(!el)return;const value=sdReviewText(el);el.innerHTML=pkRenderEditableMessage(value);}
+function sdColorReview(el){if(!el)return;const index=Number(el.getAttribute('data-sd-message'));const value=sdReviewText(el);el.innerHTML=pkRenderEditableMessage(value,index);}
 function sdCloseReview(){const m=document.getElementById('sdReviewModal');if(m)m.style.display='none';}
 function sdSaveReviewData(){
  sdUpdateReview();
- const allMessages=sdStagedMessages.map(x=>x.message);
- const bets=sdStagedMessages.flatMap(x=>x.bets.map(b=>({...b})));
+ const allMessages=sdStagedMessages.filter(x=>!x.removed).map(x=>x.message);
+ const bets=sdStagedMessages.flatMap((x,messageIndex)=>x.removed||x.unknown?[]:x.bets.map(b=>({...b,sdMessageIndex:messageIndex})));
  sdCurrentSession={...sdCurrentSession,messages:allMessages,bets,bepar:sdBetTotal(bets)};
  sdSaveSession();
- document.getElementById('whatsappPasteBox').value=allMessages.join('\n');
  document.getElementById('whatsappPasteButton').textContent='CLEAR';
 }
 function sdDoneReview(){
  sdSaveReviewData();
  sdCloseReview();
- sdRenderCards();
+}
+async function sdAutoCalculateWinning(){
+ const originalType=sdCurrentType;
+ try{
+  sdCurrentType='OPEN'; sdLoadSession(); await sdCalculateWinning();
+  sdCurrentType='CLOSE'; sdLoadSession(); await sdCalculateWinning();
+ }finally{
+  sdCurrentType=originalType; sdLoadSession(); sdRenderCards();
+ }
 }
 async function sdShowWinningReview(){
  try{
-  sdSaveReviewData();
-  await sdCalculateWinning();
-
+  sdUpdateReview();
   const result=await sdGetResult(sdDate());
-  const modalId='sdWinningReviewModal';
+  const modalId='sdWinningReviewPanel';
   let modal=document.getElementById(modalId);
   if(!modal){
    modal=document.createElement('div');
    modal.id=modalId;
-   modal.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100002;overflow:auto;padding:10px;box-sizing:border-box';
-   document.body.appendChild(modal);
+   modal.style.cssText='display:block;margin-top:12px;padding:10px;border:1px solid #d5dbe3;border-radius:9px;background:#f8fafc;color:#222';
+   const reviewContent=document.getElementById('sdReviewContent');
+   if(!reviewContent)throw new Error('CHECK popup content not found');
+   const doneButton=reviewContent.querySelector('#sdReviewDoneButton');
+   if(doneButton)reviewContent.insertBefore(modal,doneButton.parentElement);
+   else reviewContent.appendChild(modal);
   }
-
   const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
   const esc=v=>typeof pkWinEscape==='function'?pkWinEscape(v):String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const w=sdCurrentSession.winning||{};
-  const rows=[];
   const parts=result?String(result.result).split('-').map(x=>x.trim()):[];
-  const panel=sdCurrentType==='OPEN'?parts[0]:(parts.length>=3?parts[2]:'');
+  const allowed=!!(result&&(sdCurrentType==='OPEN'||result.status==='VERIFIED'));
+  const panel=allowed?(sdCurrentType==='OPEN'?parts[0]:(parts.length>=3?parts[2]:'')):'';
   const info=sdPanelInfo(panel);
-  const jodi=parts.length>=3?parts[1]:'';
-
-  if(info){
-   (sdCurrentSession.bets||[]).forEach((b,index)=>{
+  const jodi=allowed&&parts.length>=3?parts[1]:'';
+  const rows=[];
+  sdStagedMessages.forEach((message,messageIndex)=>{
+   message.winningLines=[];
+   if(message.unknown||!info)return;
+   (message.bets||[]).forEach(b=>{
     const number=String(b.bet==null?'':b.bet).trim();
     const kind=String(b.kind||'').toUpperCase();
     const unit=Number(b.unitAmount)||Number(b.amount)||0;
     if(!number||unit<=0)return;
+    // The shared parser may label a typed DPT line such as 0=DPT10 as SINGLE.
+    // Recover the explicit bet type from this message's original line for review coloring only.
+    const escapedNumber=number.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const sourceLine=String(message.message||'').split('\n').find(line=>
+     new RegExp('(?:^|[^0-9])'+escapedNumber+'\\s*[=:\u20b9]\\s*(?:SPDPT|DPT|SP|DP|TP)\\b','i').test(line)
+    );
+    const sourceKind=sourceLine&&/\b(SPDPT|DPT|SP|DP|TP)\b/i.exec(sourceLine);
+    const effectiveKind=sourceKind?sourceKind[1].toUpperCase():kind;
     let won='';
-    if(kind==='SINGLE'){if(number===info.single)won='Single';}
-    else if(kind==='JODI'){if(jodi&&number===jodi)won='Jodi';}
-    else if(['SP','DP','TP','DPT'].includes(kind)){
+    if(effectiveKind==='SINGLE'){if(number===info.single)won='Single';}
+    else if(effectiveKind==='JODI'){if(jodi&&number===jodi)won='Jodi';}
+    else if(['SP','DP','TP','DPT','SPDPT'].includes(effectiveKind)){
      if(number===info.single){
-      if(kind==='DPT'){if(info.kind==='DP'||info.kind==='TP')won=info.kind;}
-      else if(kind===info.kind)won=kind;
+      if(effectiveKind==='DPT'||effectiveKind==='SPDPT'){if(info.kind==='DP'||info.kind==='TP')won=info.kind;}
+      else if(effectiveKind===info.kind)won=effectiveKind;
      }
-    }else if(kind==='PANA'){if(number===info.panel)won=info.kind;}
+    }else if(effectiveKind==='PANA'){if(number===info.panel)won=info.kind;}
     else if(number.length===1&&number===info.single)won='Single';
     else if(number.length===2&&jodi&&number===jodi)won='Jodi';
     else if(number.length===3&&number===info.panel)won=info.kind;
-
     if(!won)return;
     const amount=sdPayout(won,unit);
     if(amount<=0)return;
-    const message=sdStagedMessages.find(x=>x.bets.some(y=>y===b))?.message||'';
-    rows.push({number,kind:won,points:unit,amount,message,index:index+1});
+    message.winningLines.push({number,kind:won,betKind:effectiveKind});
+    rows.push({number,kind:won,points:unit,amount,messageNo:messageIndex+1});
    });
-  }
-
-  let total=rows.reduce((sum,x)=>sum+x.amount,0);
+  });
+  // Re-render message contents so the winning lines are colored in their original message cards.
+  sdStagedMessages.forEach((x,i)=>{
+   const el=document.querySelector(`[data-sd-message="${i}"]`);
+   if(el)el.innerHTML=pkRenderEditableMessage(x.message,i);
+  });
+  const total=rows.reduce((sum,x)=>sum+x.amount,0);
   let details='';
   if(rows.length){
-   details=rows.map(x=>
-    '<div style="padding:10px;margin:8px 0;background:#e8f5e9;border-radius:8px;color:#222">'+
-    '<b>बेट नंबर: '+esc(x.number)+'</b><br>'+
+   details=rows.map(x=>{
+    const colors=x.kind==='Single'?{bg:'#fee2e2',fg:'#b91c1c'}:x.kind==='Jodi'?{bg:'#fef3c7',fg:'#92400e'}:{bg:'#dcfce7',fg:'#166534'};
+    return '<div style="padding:10px;margin:8px 0;background:'+colors.bg+';border-radius:8px;color:'+colors.fg+'">'+
+    '<b>मेसेज क्रमांक: '+x.messageNo+' | बेट नंबर: '+esc(x.number)+'</b><br>'+
     'प्रकार: '+esc(x.kind)+' | पॉइंट्स: '+money(x.points)+
-    '<br><b style="color:#c00000">विनिंग: '+money(x.amount)+'</b>'+
-    (x.message?'<div style="margin-top:6px;font-size:12px;white-space:pre-wrap">'+esc(x.message)+'</div>':'')+
-    '</div>'
-   ).join('');
+    '<br><b>विनिंग: '+money(x.amount)+'</b></div>';
+   }).join('');
   }else{
-   details='<p>या निकालानुसार जुळणारी विनिंग बेट मिळाली नाही.</p>';
+   details='<p>'+(result?'या निकालानुसार जुळणारी विनिंग बेट मिळाली नाही.':'निकाल उपलब्ध नाही; निकाल मिळाल्यावर विनिंग तपासता येईल.')+'</p>';
   }
-
-  modal.innerHTML='<div style="background:#f8fafc;color:#222;max-width:650px;margin:12px auto;padding:14px;border-radius:12px;max-height:94vh;overflow:auto">'+
-   '<div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 WINNING MESSAGES — '+sdCurrentType+'</b><button onclick="document.getElementById(\''+modalId+'\').style.display=\'none\'">✕</button></div>'+
+  modal.innerHTML='<div style="background:#f8fafc;color:#222;max-width:650px;margin:12px auto;padding:14px;border-radius:12px;overflow:auto">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center"><b>🏆 WINNING DETAILS — '+sdCurrentType+'</b></div>'+
    '<div style="padding:10px;margin:10px 0;background:#e8f5e9;border-radius:8px"><b>एकूण विनिंग: '+money(total)+'</b></div>'+
    '<div style="padding:8px;background:#eef5ff;border-radius:7px">निकाल: '+esc(result?result.result:'निकाल उपलब्ध नाही')+
    '<br>जुळलेला नंबर: '+esc(info?info.single:'--')+'</div>'+
@@ -1514,6 +1765,7 @@ async function sdShowWinningReview(){
   alert('WINNING ERROR: '+e.message);
  }
 }
+
 function sdPanelInfo(panel){
  const value=String(panel||'').replace(/\D/g,'');if(value.length!==3)return null;
  const digits=value.split('').map(Number),counts={};digits.forEach(n=>counts[n]=(counts[n]||0)+1);
@@ -1527,8 +1779,8 @@ function sdPayout(kind,points){
   : Object.assign({singlePercent:9,jodiPercent:9,panelSingle:1200},
       JSON.parse(localStorage.getItem("srideviDayRates")||"{}"));
  if(p<=0)return 0;
- if(kind==='Single')return p%11===0?(p/11)*100:(Number(r.singlePercent)||0)*(p/10);
- if(kind==='Jodi')return p%11===0?(p/11)*1000:(Number(r.jodiPercent)||0)*(p/10);
+ if(kind==='Single')return p%11===0?(p/11)*100:(Number(r.singlePercent)||0)*p;
+ if(kind==='Jodi')return p%11===0?(p/11)*1000:(Number(r.jodiPercent)||0)*10*p;
  const rate={SP:Number(r.panelSingle)||0,DP:(Number(r.panelSingle)||0)*2,TP:(Number(r.panelSingle)||0)*3}[kind]||0;
  return rate*(p/10);
 }
@@ -1621,10 +1873,16 @@ async function pasteSrideviWhatsAppText(){
  const btn=document.getElementById("whatsappPasteButton");
 
  if(btn.textContent.trim()==="CLEAR"){
-   box.value="";
-   btn.textContent="PASTE";
-   return;
- }
+        box.value="";
+        let rawAll={};
+        try{rawAll=JSON.parse(localStorage.getItem(sdRawStorageKey())||'{}')}catch(e){}
+        rawAll[sdDate()]="";
+        localStorage.setItem(sdRawStorageKey(),JSON.stringify(rawAll));
+        localStorage.removeItem('pagePasteDraft_v1_'+(location.pathname.split('/').pop()||'home')+'_whatsappPasteBox');
+        box.dispatchEvent(new Event("input", {bubbles:true}));
+        btn.textContent="PASTE";
+        return;
+      }
 
  try{
    const copied=await navigator.clipboard.readText();
@@ -1633,6 +1891,8 @@ async function pasteSrideviWhatsAppText(){
      return;
    }
    box.value += (box.value ? "\\n" : "") + copied;
+   localStorage.setItem("pagePasteDraft_v1_market_hishob.html_whatsappPasteBox", box.value);
+   box.dispatchEvent(new Event("input", {bubbles:true}));
    btn.textContent="CLEAR";
  }catch(e){
    alert("क्लिपबोर्डची परवानगी मिळाली नाही. पुन्हा प्रयत्न करा.");
@@ -2064,6 +2324,160 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 
+
+<script id="pageRuleAndPastePersistence">
+(function(){
+  "use strict";
+  var pageKey = location.pathname.split("/").pop() || "home";
+  var ruleKey = "pageRuleCode_v1_" + pageKey;
+  function getTextareas(){ return Array.prototype.slice.call(document.querySelectorAll("textarea")); }
+  function storageKey(el, i){ return "pagePasteDraft_v1_" + pageKey + "_" + (el.id || ("textarea" + i)); }
+  function restoreDrafts(){
+    getTextareas().forEach(function(el,i){
+      var saved = localStorage.getItem(storageKey(el,i));
+      if(saved !== null) el.value = saved;
+      el.addEventListener("input", function(){ localStorage.setItem(storageKey(el,i), el.value); });
+      el.addEventListener("change", function(){ localStorage.setItem(storageKey(el,i), el.value); });
+      // Also catch existing PASTE functions that set .value from clipboard in JavaScript.
+      try{
+        var descriptor=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
+        if(descriptor && descriptor.get && descriptor.set){
+          Object.defineProperty(el,"value",{
+            configurable:true,
+            get:function(){ return descriptor.get.call(el); },
+            set:function(v){
+              descriptor.set.call(el,v);
+              if(v) localStorage.setItem(storageKey(el,i),String(v));
+              else localStorage.removeItem(storageKey(el,i));
+            }
+          });
+        }
+      }catch(ignore){}
+    });
+  }
+  function applySavedRule(){
+    var code = localStorage.getItem(ruleKey);
+    if(!code) return;
+    try{
+      var script = document.createElement("script");
+      script.setAttribute("data-page-rule", pageKey);
+      script.textContent = code + "\n//# sourceURL=page-rule-" + pageKey + ".js";
+      document.head.appendChild(script);
+    }catch(e){ console.error("Saved page rule could not be applied", e); }
+  }
+  function openRulePopup(){
+    var old = document.getElementById("pageRuleModal");
+    if(old){ old.style.display="flex"; return; }
+    var modal=document.createElement("div");
+    modal.id="pageRuleModal";
+    modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
+    modal.innerHTML=
+      '<div style="width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;color:#172033;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 12px 40px #0005;">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><h2 style="margin:0;font-size:20px;">नियम अपडेट</h2><button type="button" id="pageRuleClose" style="padding:8px 12px;border:0;border-radius:8px;background:#ddd;">बंद करा ✕</button></div>'+
+      '<p style="font-size:13px;line-height:1.5;margin:10px 0;">या पेजसाठीचा JavaScript नियम/कोड येथे पेस्ट करा. सेव्ह केल्यावर तो याच पेजवर लगेच लागू होईल आणि पुढील वेळी पेज उघडल्यावरही लागू राहील.</p>'+
+      '<textarea id="pageRuleCodeBox" spellcheck="false" placeholder="// या पेजसाठीचा नियम कोड येथे पेस्ट करा" style="width:100%;height:240px;box-sizing:border-box;padding:10px;border:1px solid #9aa4b2;border-radius:9px;font:13px monospace;resize:vertical;"></textarea>'+
+      '<div id="pageRuleStatus" style="font-size:13px;margin:8px 0;min-height:18px;"></div>'+
+      '<button type="button" id="pageRuleUpdate" style="width:100%;padding:13px;border:0;border-radius:9px;background:#087d55;color:#fff;font-weight:bold;font-size:16px;">UPDATE / नियम सेव्ह करा</button>'+
+      '</div>';
+    document.body.appendChild(modal);
+    var box=modal.querySelector("#pageRuleCodeBox");
+    box.value=localStorage.getItem(ruleKey)||"";
+    modal.querySelector("#pageRuleClose").onclick=function(){modal.style.display="none";};
+    modal.addEventListener("click",function(e){if(e.target===modal)modal.style.display="none";});
+    modal.querySelector("#pageRuleUpdate").onclick=function(){
+      var code=box.value.trim();
+      var status=modal.querySelector("#pageRuleStatus");
+      if(!code){status.style.color="#b42318";status.textContent="कृपया नियमाचा कोड पेस्ट करा.";return;}
+      try{
+        new Function(code); // syntax validation only
+        localStorage.setItem(ruleKey,code);
+        var oldScripts=document.querySelectorAll('script[data-page-rule="'+pageKey+'"]');
+        oldScripts.forEach(function(s){s.remove();});
+        var script=document.createElement("script");
+        script.setAttribute("data-page-rule",pageKey);
+        script.textContent=code+"\n//# sourceURL=page-rule-"+pageKey+".js";
+        document.head.appendChild(script);
+        status.style.color="#087d55";
+        status.textContent="नियम सेव्ह केला आणि या पेजवर लागू केला. पुढील PROCESS/तपासणीमध्ये नवीन नियम वापरला जाईल.";
+      }catch(e){
+        status.style.color="#b42318";
+        status.textContent="कोडमध्ये त्रुटी: "+(e && e.message ? e.message : e);
+      }
+    };
+  }
+  window.openPageRulePopup = openRulePopup;
+  function addRuleButton(){
+    if(pageKey==="index.html") return;
+    if(document.getElementById("pageRuleOpenButton")) return;
+    var btn=document.createElement("button");
+    btn.type="button"; btn.id="pageRuleOpenButton"; btn.textContent="⚙ नियम अपडेट";
+    btn.style.cssText="padding:9px 13px;margin:6px 0;border:0;border-radius:8px;background:#b7791f;color:#fff;font-weight:bold;font-size:14px;";
+    btn.addEventListener("click",openRulePopup);
+    var host=document.querySelector("#whatsappPasteSection, #specialWhatsAppBox, textarea#messages, textarea#waText, textarea#whatsappPasteBox, textarea#waCorrectionText");
+    if(pageKey==="one_day_hishob.html"){
+      var modal=document.getElementById("specialWhatsAppModal");
+      host=modal ? modal.parentElement : null;
+      if(host) host.insertBefore(btn,modal);
+    }else{
+      if(host && host.tagName==="TEXTAREA") host=host.parentElement;
+      if(host) host.insertBefore(btn,host.firstChild);
+      else document.body.insertBefore(btn,document.body.firstChild);
+    }
+  }
+  function addMissingClearButtons(){
+    var ids=["waCorrectionText","cdWaText","specialWhatsAppText"];
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el || el.dataset.pageClearAdded==="1") return;
+      var b=document.createElement("button");
+      b.type="button"; b.textContent="CLEAR"; b.dataset.pageClearButton="1";
+      b.style.cssText="padding:10px 16px;margin:6px 0 6px 6px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-weight:bold;";
+      b.addEventListener("click",function(){
+        el.value="";
+        var all=getTextareas(), i=all.indexOf(el);
+        if(i>=0) localStorage.removeItem(storageKey(el,i));
+      });
+      el.insertAdjacentElement("afterend",b);
+      el.dataset.pageClearAdded="1";
+    });
+  }
+  function bindClearButtons(){
+    document.addEventListener("click",function(e){
+      var b=e.target && e.target.closest ? e.target.closest("button") : null;
+      if(!b || !/^(CLEAR|क्लिअर|साफ करा)$/i.test((b.textContent||"").trim())) return;
+      setTimeout(function(){
+        getTextareas().forEach(function(el,i){
+          if(!el.value) localStorage.removeItem(storageKey(el,i));
+          else localStorage.setItem(storageKey(el,i),el.value);
+        });
+      },0);
+    },true);
+  }
+  function init(){
+    restoreDrafts();
+    addRuleButton();
+    addMissingClearButtons();
+    bindClearButtons();
+    applySavedRule();
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
+
+
+<script id="pasteButtonLabelSync">
+(function(){
+ const box=document.getElementById("whatsappPasteBox");
+ const btn=document.getElementById("whatsappPasteButton");
+ if(!box || !btn) return;
+ function syncPasteLabel(){btn.textContent=box.value.trim()?"CLEAR":"PASTE";}
+ box.addEventListener("input",syncPasteLabel);
+ window.addEventListener("load",syncPasteLabel);
+ window.addEventListener("pageshow",syncPasteLabel);
+ syncPasteLabel();
+})();
+</script>
 <script src="whatsapp-common.js?v=20270102-1"></script>
 </body>
 </html>
